@@ -34,6 +34,28 @@ func TestParseLogLevel(t *testing.T) {
 	}
 }
 
+func TestParseAudioPublicBaseURL(t *testing.T) {
+	tests := []struct {
+		value string
+		want  string
+		valid bool
+	}{
+		{"", defaultAudioPublicBaseURL, true},
+		{" https://cdn.example.com/audio/ ", "https://cdn.example.com/audio", true},
+		{"http://localhost:9000", "http://localhost:9000", true},
+		{"//example.com", "", false},
+		{"javascript:alert(1)", "", false},
+		{"https://user@example.com", "", false},
+		{"https://example.com?q=1", "", false},
+	}
+	for _, tt := range tests {
+		got, err := parseAudioPublicBaseURL(tt.value)
+		if (err == nil) != tt.valid || got != tt.want {
+			t.Errorf("parseAudioPublicBaseURL(%q) = %q, %v; want %q, valid=%v", tt.value, got, err, tt.want, tt.valid)
+		}
+	}
+}
+
 func TestPrivacyPage(t *testing.T) {
 	app := &application{}
 	req := httptest.NewRequest(http.MethodGet, "/privacy", nil)
@@ -168,7 +190,7 @@ func TestHomeShufflePhraseSet(t *testing.T) {
 		"muddy the waters": true,
 	}
 	for _, sample := range samples {
-		if sample.Keyword == "" || sample.Definition == "" || sample.Phrase == "" {
+		if sample.Keyword == "" || sample.Definition == "" || sample.Phrase == "" || !strings.HasPrefix(sample.AudioPath, "/landing/") || !strings.HasSuffix(sample.AudioPath, ".mp3") {
 			t.Errorf("incomplete shuffle sample: %+v", sample)
 		}
 		wantWeight := 1
@@ -182,6 +204,32 @@ func TestHomeShufflePhraseSet(t *testing.T) {
 	}
 	if len(featured) != 0 {
 		t.Errorf("featured phrases missing from shuffle data: %v", featured)
+	}
+}
+
+func TestHomePageWiresPublicAudioManifest(t *testing.T) {
+	app := &application{
+		audioPublicBaseURL: "https://assets.example.com",
+		homeShuffleSamples: []homeShufflePhrase{{
+			Phrase: "A useful phrase.", Keyword: "useful", Highlight: "useful",
+			Definition: "helpful", Weight: 1, AudioPath: "/landing/hash.mp3",
+		}},
+	}
+	w := httptest.NewRecorder()
+	app.homePage(w, httptest.NewRequest(http.MethodGet, "/", nil))
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", w.Code, http.StatusOK)
+	}
+	body := w.Body.String()
+	for _, want := range []string{
+		`"audio_path":"/landing/hash.mp3"`,
+		`PhraselyLandingAudio.audioURL("https://assets.example.com", phrases[currentIndex].audio_path)`,
+		`<audio id="home-phrase-audio" preload="none"></audio>`,
+		`aria-label="Listen to phrase" aria-pressed="false"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("home page does not contain %q", want)
+		}
 	}
 }
 
