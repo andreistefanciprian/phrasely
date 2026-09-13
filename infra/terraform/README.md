@@ -5,6 +5,11 @@ needed. Each subdirectory is an independent Terraform root with its own provider
 lock file and state. Cloudflare infrastructure is in `cloudflare/`; future
 infrastructure groups can be added as sibling directories.
 
+The public landing-audio Terraform root is documented in
+[`landing-audio/README.md`](landing-audio/README.md). The end-to-end architecture
+lives outside the Terraform tree in
+[`docs/landing-page-audio.md`](../../docs/landing-page-audio.md).
+
 ## Setup
 
 Copy the example environment file and replace its placeholders:
@@ -16,6 +21,9 @@ cp .env.example .env
 
 The Cloudflare token needs `Workers R2 Storage: Edit` permission for the target
 account. It manages infrastructure only and is not an R2 S3 runtime credential.
+The landing-audio root additionally needs the `getphrasely.com` Zone ID and
+`Cache Settings > Edit` permission scoped to that zone (`Cache Rules > Edit`
+in Cloudflare's API documentation).
 The `.env` file, Terraform state, plans, and `.terraform/` working directories
 are ignored by Git.
 
