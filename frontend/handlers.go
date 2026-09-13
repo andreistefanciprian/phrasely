@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -21,6 +22,7 @@ type homeShufflePhrase struct {
 	Highlight  string `json:"highlight"`
 	Definition string `json:"definition"`
 	Weight     int    `json:"weight"`
+	AudioPath  string `json:"audio_path"`
 }
 
 const authCookieName = "auth_token"
@@ -96,11 +98,12 @@ func (app *application) homePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	app.render(w, "home.html", map[string]any{
-		"InitialIndex":      initialIndex,
-		"InitialPhrase":     sample.Phrase,
-		"InitialKeyword":    sample.Keyword,
-		"InitialDefinition": sample.Definition,
-		"PhraseSamples":     template.JS(phraseSamplesJSON),
+		"InitialIndex":       initialIndex,
+		"InitialPhrase":      sample.Phrase,
+		"InitialKeyword":     sample.Keyword,
+		"InitialDefinition":  sample.Definition,
+		"PhraseSamples":      template.JS(phraseSamplesJSON),
+		"AudioPublicBaseURL": template.JS(strconv.Quote(app.audioPublicBaseURL)),
 	})
 }
 
@@ -256,13 +259,14 @@ func (app *application) storyPage(w http.ResponseWriter, r *http.Request) {
 	}
 	authenticated := hasAuthCookie(r)
 	data := map[string]any{
-		"Authenticated":     authenticated,
-		"Page":              "story",
-		"InitialIndex":      initialIndex,
-		"InitialPhrase":     sample.Phrase,
-		"InitialKeyword":    sample.Keyword,
-		"InitialDefinition": sample.Definition,
-		"PhraseSamples":     template.JS(phraseSamplesJSON),
+		"Authenticated":      authenticated,
+		"Page":               "story",
+		"InitialIndex":       initialIndex,
+		"InitialPhrase":      sample.Phrase,
+		"InitialKeyword":     sample.Keyword,
+		"InitialDefinition":  sample.Definition,
+		"PhraseSamples":      template.JS(phraseSamplesJSON),
+		"AudioPublicBaseURL": template.JS(strconv.Quote(app.audioPublicBaseURL)),
 	}
 	if authenticated {
 		app.renderAuth(w, "story.html", data)

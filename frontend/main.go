@@ -3,10 +3,12 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"fmt"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 )
@@ -17,7 +19,10 @@ var files embed.FS
 type application struct {
 	api                *apiClient
 	homeShuffleSamples []homeShufflePhrase
+	audioPublicBaseURL string
 }
+
+const defaultAudioPublicBaseURL = "https://assets.getphrasely.com"
 
 func main() {
 	// Configure structured JSON logging first so every subsequent log line
@@ -29,6 +34,11 @@ func main() {
 	apiURL := os.Getenv("API_HOST")
 	if apiURL == "" {
 		apiURL = "http://localhost:8080"
+	}
+	audioPublicBaseURL, err := parseAudioPublicBaseURL(os.Getenv("AUDIO_PUBLIC_BASE_URL"))
+	if err != nil {
+		slog.Error("invalid AUDIO_PUBLIC_BASE_URL", "error", err)
+		os.Exit(1)
 	}
 
 	var homeShuffleSamples []homeShufflePhrase
@@ -43,6 +53,7 @@ func main() {
 	app := &application{
 		api:                newAPIClient(apiURL),
 		homeShuffleSamples: homeShuffleSamples,
+		audioPublicBaseURL: audioPublicBaseURL,
 	}
 
 	mux := http.NewServeMux()
@@ -125,6 +136,7 @@ func main() {
 				"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "+
 				"font-src https://fonts.gstatic.com; "+
 				"img-src 'self' data:; "+
+				"media-src 'self' "+app.audioPublicBaseURL+"; "+
 				"frame-ancestors 'none'")
 
 		// Reject oversized requests before reading or proxying the body.
@@ -142,6 +154,18 @@ func main() {
 		slog.Error("server error", "error", err)
 		os.Exit(1)
 	}
+}
+
+func parseAudioPublicBaseURL(value string) (string, error) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		value = defaultAudioPublicBaseURL
+	}
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("must be an absolute HTTP(S) URL without credentials, query, or fragment")
+	}
+	return strings.TrimRight(parsed.String(), "/"), nil
 }
 
 // parseLogLevel maps a LOG_LEVEL string to a slog.Level.

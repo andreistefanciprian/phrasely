@@ -430,6 +430,14 @@
       <p class="shuffle-phrase" id="shuffle-phrase" aria-live="polite">{{ .InitialPhrase }}</p>
       <p><span class="shuffle-keyword" id="shuffle-keyword">{{ .InitialKeyword }}</span></p>
       <p class="shuffle-definition" id="shuffle-definition">{{ .InitialDefinition }}</p>
+      <div class="landing-phrase-actions">
+        <button class="landing-listen" id="home-listen" type="button" data-state="stopped" aria-label="Listen to phrase" aria-pressed="false">
+          <svg viewBox="0 0 22 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h3l4-3.5v11l-4-3.5h-3z"></path><path class="speaker-arc" d="M13 7a4 4 0 0 1 0 6"></path><path class="speaker-arc speaker-arc-far" d="M16 4.5a7.5 7.5 0 0 1 0 11"></path></svg>
+          <span class="landing-listen-label">LISTEN</span>
+        </button>
+      </div>
+      <p class="landing-audio-error" id="home-audio-error" role="status"></p>
+      <audio id="home-phrase-audio" preload="none"></audio>
       <button class="shuffle-button" id="shuffle-button" type="button" aria-label="Shuffle phrase">
         <span class="shuffle-button-label shuffle-button-label--click">Click to shuffle</span>
         <span class="shuffle-button-label shuffle-button-label--tap">Tap to shuffle</span>
@@ -546,6 +554,7 @@
 {{template "footer" .}}
 
 <script type="application/json" id="home-phrase-samples">{{ .PhraseSamples }}</script>
+<script src="/static/landing-audio.js"></script>
 <script>
   (() => {
     const card = document.getElementById('home-shuffle');
@@ -556,6 +565,12 @@
     const bubbleField = document.getElementById('bubble-word-field');
     const phrases = JSON.parse(document.getElementById('home-phrase-samples').textContent);
     let currentIndex = Number(card.dataset.initialIndex);
+    const audioController = PhraselyLandingAudio.createController({
+      audio: document.getElementById('home-phrase-audio'),
+      button: document.getElementById('home-listen'),
+      error: document.getElementById('home-audio-error'),
+      currentURL: () => PhraselyLandingAudio.audioURL({{ .AudioPublicBaseURL }}, phrases[currentIndex].audio_path)
+    });
 
     phrases.forEach((sample, index) => {
       const word = document.createElement('button');
@@ -580,6 +595,8 @@
     });
 
     function renderPhrase(sample) {
+      audioController.stop();
+      document.getElementById('home-audio-error').textContent = '';
       renderHighlightedPhrase(sample.phrase, sample.highlight);
       keywordEl.textContent = sample.keyword;
       definitionEl.textContent = sample.definition;
