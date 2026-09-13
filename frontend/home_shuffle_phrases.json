@@ -4,209 +4,239 @@
     "highlight": "by leaps and bounds",
     "definition": "very quickly and noticeably",
     "phrase": "Her development is coming along by leaps and bounds — every week she seems more alert and interactive.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/b666b83852d9169e106ca26d28aae0ec98211fe22ac4fc3e47c76d42095d3081.mp3"
   },
   {
     "keyword": "a hunch",
     "highlight": "your hunch",
     "definition": "an instinctive feeling or guess",
     "phrase": "What’s your hunch here? These two things don’t really add up.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/9035dea55fafc515a485a463dd6fddf7944f83f55b2c3b90a4a524b10c13d574.mp3"
   },
   {
     "keyword": "put my finger on",
     "highlight": "put my finger on",
     "definition": "identify exactly what something is",
     "phrase": "Something feels wrong, but I can’t quite put my finger on it.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/65659037268e174226b2ff48216c8d5e8ac291058a0ab28145c616077eb1246a.mp3"
   },
   {
     "keyword": "conducive to",
     "highlight": "conducive to",
     "definition": "creating favourable conditions for something",
     "phrase": "A quiet home office is much more conducive to productive work than a noisy café.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/18ace8a41b381df4744d07407b85f3a121b2f7da5f24147b8ff524c746835e5d.mp3"
   },
   {
     "keyword": "forthcoming",
     "highlight": "forthcoming",
     "definition": "open and willing to provide information",
     "phrase": "The recruiter wasn’t very forthcoming about the salary range.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/2e35f7a7081301f7eda7f00540b57afb9bdab2d1daf1af2e0848cab3554de683.mp3"
   },
   {
     "keyword": "caveat",
     "highlight": "caveat",
     "definition": "add an important qualification or limitation",
     "phrase": "I’d caveat that: the Kubernetes setup works well at our current scale, but I wouldn’t assume it will behave the same way under ten times the load.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/42713b208d8fdebe8a3a342726edab3c919abddf59c0cfa77954636cb0707926.mp3"
   },
   {
     "keyword": "leverage",
     "highlight": "leverage",
     "definition": "the ability to achieve much more with the same effort",
     "phrase": "A well-designed API gives you a lot of leverage because many teams can build on the same clean interface.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/7bb5ad1c28456f10ee3db19b831787efd5628578e0fd54e08d804381a314d97b.mp3"
   },
   {
     "keyword": "telltale",
     "highlight": "telltale",
     "definition": "revealing something that isn't immediately obvious",
     "phrase": "Not receiving any tasks for the next sprint was a telltale sign that my position would be made redundant.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/5a4c16f88dc9129251505e9291ac570ba8037089a7258bbb9187acaa4eb576d3.mp3"
   },
   {
     "keyword": "contrived",
     "highlight": "contrived",
     "definition": "artificial or forced rather than natural",
     "phrase": "His excuse sounded contrived, as if he'd rehearsed it rather than speaking honestly.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/6f8322fcf6fedf193941b670c31af3e8ad107620cc51b1d8ee5fa6c3ba670ce3.mp3"
   },
   {
     "keyword": "reminiscent of",
     "highlight": "reminiscent of",
     "definition": "reminding you of something similar",
     "phrase": "This situation is reminiscent of the early days of the company, when everyone was still figuring things out.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/b3182cf272104cbdfd6429330b0f37a975bdac797f24ab0d0e4b68deac92aec6.mp3"
   },
   {
     "keyword": "find your groove",
     "highlight": "found his groove",
     "definition": "discover a way of doing something that feels natural and effective",
     "phrase": "Peter finally found his groove after years of working across different roles.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/cbf9977b9de241cc2ff890f2b9216aaf9a73e78527a716b5a8291bba08e61e98.mp3"
   },
   {
     "keyword": "brush off",
     "highlight": "brushed off",
     "definition": "dismiss without serious consideration",
     "phrase": "My workmates brushed off all my suggestions about the pipelines.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/b827dd79fb5d8f1ee4d096b24b13fdd3bf4ec5744fffe6fade22403cea04b9b7.mp3"
   },
   {
     "keyword": "hinge on",
     "highlight": "hinge on",
     "definition": "depend critically on something",
     "phrase": "The decision may hinge on whether the company allows remote work.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/f5194d7073492d2556932f52ff311e005f5147ff96f4ecd94ea6388396c497d8.mp3"
   },
   {
     "keyword": "a whisker away",
     "highlight": "a whisker away",
     "definition": "extremely close to something happening",
     "phrase": "England was a whisker away from losing the lead.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/0b3253d7809169d925d1ece558ced052f25bb78a3f4b3a5b47f7adad6e7493d1.mp3"
   },
   {
     "keyword": "in the nick of time",
     "highlight": "in the nick of time",
     "definition": "at the last possible moment",
     "phrase": "He saved the team from conceding a goal in the nick of time.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/a4156fdaf38bf3722bab5366a357cbbf3dec2afa944cada37a6da3bda093edb9.mp3"
   },
   {
     "keyword": "get cracking",
     "highlight": "get cracking",
     "definition": "start doing something with energy or urgency",
     "phrase": "Let’s get cracking on this project before the deadline sneaks up on us.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/f1fa403e00850a4892376859ac5ac1e6fbe43ca890e29f9aaec7bc64ce864a57.mp3"
   },
   {
     "keyword": "put a bow on it",
     "highlight": "put a bow on this project",
     "definition": "finish something neatly and completely",
     "phrase": "We’ve fixed the last bug, so let’s put a bow on this project and release it.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/f9a0e02b9d6c074a89d3f3d5f7a36e074fc2f2846e15a4bc57013eaa65501238.mp3"
   },
   {
     "keyword": "bear the brunt",
     "highlight": "bear the brunt",
     "definition": "suffer the worst part of something",
     "phrase": "Junior employees often bear the brunt of poorly planned restructures.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/80ca995ddb5491f2abb6d3a9f098ec74af762fcbc92067efea1cf2b7303d41e0.mp3"
   },
   {
     "keyword": "taper off",
     "highlight": "taper off",
     "definition": "gradually become less intense or frequent",
     "phrase": "The crying usually starts to taper off after the first few weeks.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/ae7cb052e22a1a671b2720618798cc76cc767e04e968517493b88ceba20d86d6.mp3"
   },
   {
     "keyword": "encroach on",
     "highlight": "encroaching on",
     "definition": "gradually intrude into or take over something",
     "phrase": "Work has been encroaching on my personal life.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/efbb2a4f4f1422546f2d60903dbb5b065859aeeaf6935cc4b0fe0d002aee03ff.mp3"
   },
   {
     "keyword": "squander",
     "highlight": "squander",
     "definition": "waste an opportunity or resource",
     "phrase": "Don’t squander the opportunity just because it feels uncomfortable.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/6312b427878cd41c90b6ff4762254aeab9b37abdb57d2751b0d55efccfe0b032.mp3"
   },
   {
     "keyword": "disheartening",
     "highlight": "disheartening",
     "definition": "causing you to lose confidence or motivation",
     "phrase": "It’s disheartening to apply for so many jobs and hear nothing back.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/8c8edfbbdb4381e750821880e85c7b6e8920f38bb7fdbbc94c77307758fafb39.mp3"
   },
   {
     "keyword": "nimble",
     "highlight": "nimble",
     "definition": "able to adapt quickly and easily",
     "phrase": "Small teams can stay nimble by cutting features that aren't delivering value.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/e75c240d04dcd9ffea19d03d770aa970922c2f19e5ccd9a430f27944eb6f50d9.mp3"
   },
   {
     "keyword": "foregone conclusion",
     "highlight": "foregone conclusion",
     "definition": "an outcome regarded as inevitable",
     "phrase": "A rate cut isn't a foregone conclusion.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/d360cb74fa45e33bd3db435e9c75eb6d678ebb66ec6a9c09d248d31d103575ba.mp3"
   },
   {
     "keyword": "plausible deniability",
     "highlight": "plausible deniability",
     "definition": "the ability to deny involvement because there's no clear proof",
     "phrase": "The executive never gave a direct order, giving him plausible deniability when the plan failed.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/bb4cc037ea2a1e4f5bade2fa25b36bc9a1cdd4fd52a7bdaabb4df85e8a679b9b.mp3"
   },
   {
     "keyword": "beyond the pale",
     "highlight": "beyond the pale",
     "definition": "outside the limits of acceptable behaviour",
     "phrase": "The language he used was beyond the pale.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/fcc813f3eb2e2cc0a7e311996597f1081343a4b00f466b9883a4be439b79c71b.mp3"
   },
   {
     "keyword": "muddy the waters",
     "highlight": "muddy the waters",
     "definition": "make an issue more confusing or difficult to understand",
     "phrase": "That’s a fallacy, often used to muddy the waters in an argument.",
-    "weight": 4
+    "weight": 4,
+    "audio_path": "/landing/81bd90576fa8e043f00efa52582787b6cde8ad2923910920ea7b6e5b2743f760.mp3"
   },
   {
     "keyword": "ad nauseam",
     "highlight": "ad nauseam",
     "definition": "repeatedly, to the point of becoming tiresome",
     "phrase": "The media discussed the scandal ad nauseam.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/b0e34d1d456acf6cf9ae6e2c841a3bb2fa836c747bd8b00370a579c124b59c99.mp3"
   },
   {
     "keyword": "serendipitous",
     "highlight": "serendipitous",
     "definition": "unexpectedly discovered by chance in a beneficial way",
     "phrase": "Our hike took a wrong turn and led us to a hidden waterfall — a completely serendipitous find.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/2667312ecaf2289ef8ff235cd785cbee4aea12067360ef8f87f8fdb098372543.mp3"
   },
   {
     "keyword": "go through the gauntlet",
     "highlight": "gone through the gauntlet",
     "definition": "endure a demanding series of challenges",
     "phrase": "Anyone who has gone through the gauntlet of debugging a nasty Kubernetes production incident knows how much you learn when the easy fixes fail.",
-    "weight": 1
+    "weight": 1,
+    "audio_path": "/landing/2818bfe4d5df25d3edc94a488c08a236a71742d5baad59a004120da753168e8f.mp3"
   }
 ]

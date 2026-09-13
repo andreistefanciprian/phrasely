@@ -1,0 +1,12 @@
+FROM alpine:3.22
+
+RUN apk add --no-cache \
+    aws-cli \
+    bash \
+    coreutils \
+    curl \
+    jq
+
+WORKDIR /workspace
+
+ENTRYPOINT ["./scripts/publish-landing-audio.sh"]

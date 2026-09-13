@@ -259,6 +259,69 @@ infrastructure operations under `infra/terraform/`.
 CI orchestration and garbage collection are explicitly out of scope for V1.
 Publishing remains a deliberate manual operation.
 
+### Manual invocation
+
+The PR 1 Terraform outputs configure the publisher's nonsensitive defaults:
+
+```text
+R2_S3_ENDPOINT=https://59ca0a9690b257b1cf11c6537737c3f8.r2.cloudflarestorage.com
+R2_BUCKET_NAME=phrasely-public-audio
+PUBLIC_AUDIO_BASE_URL=https://assets.getphrasely.com
+```
+
+Create an R2 credential scoped to Object Read & Write on
+`phrasely-public-audio` only, then copy the dedicated, committed example to its
+ignored runtime path:
+
+```sh
+cp .env.landing-audio.example .env.landing-audio
+```
+
+Replace the placeholders in `.env.landing-audio`, then run:
+
+```sh
+task publish-landing-audio
+git diff -- frontend/home_shuffle_phrases.json
+```
+
+To load a differently named file for a one-off environment:
+
+```sh
+LANDING_AUDIO_ENV_FILE=/path/to/publisher.env task publish-landing-audio
+```
+
+The Task command builds a disposable Alpine-based publisher container with the
+AWS CLI, Bash, curl, coreutils, and jq. Compose mounts the repository at
+`/workspace`, so the verified manifest update is written back to the working
+tree. Compose loads the selected env file at runtime and passes only the
+explicitly listed publisher variables into the container; the env file itself
+is not included in the image or mounted into the container. The `PUBLIC_`
+credential names deliberately keep this token separate from the private
+application-audio bucket credential. No dependencies need to be installed on
+the host. The service has no dependency on the application or database
+containers and exits after one run.
+
+The synthesis defaults match the authenticated phrase-audio service:
+`mp3_44100_128`, stability `0.5`, similarity boost `0.75`, style `0`, and
+speaker boost enabled. They can be overridden with
+`ELEVENLABS_OUTPUT_FORMAT`, `ELEVENLABS_STABILITY`,
+`ELEVENLABS_SIMILARITY_BOOST`, `ELEVENLABS_STYLE`, and
+`ELEVENLABS_USE_SPEAKER_BOOST`. Speech speed is controlled with
+`ELEVENLABS_SPEED`: `1.0` is normal, values down to `0.7` are slower, and values
+up to `1.2` are faster. Start with `0.85` for slower learning audio. Any
+override becomes part of the content hash.
+The three nonsensitive R2/public values above can likewise be overridden using
+the displayed variable names.
+
+The script validates the whole manifest before doing remote work. For each
+entry it derives an immutable key from the phrase and complete synthesis
+identity, validates and skips an existing R2 object, or generates and uploads a
+missing object with the required metadata. It stages manifest changes in a
+temporary file and replaces the checked-in manifest only after every public URL
+has returned a nonempty `audio/mpeg` response. A failed run exits nonzero and
+leaves the checked-in manifest unchanged; successfully uploaded immutable
+objects are safely reused by the next run.
+
 Secrets for this workflow are:
 
 - `ELEVENLABS_API_KEY`
