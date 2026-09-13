@@ -1,4 +1,5 @@
 .env
+.env.landing-audio
 infra/terraform/.env
 .env.backup
 .env.backup.*

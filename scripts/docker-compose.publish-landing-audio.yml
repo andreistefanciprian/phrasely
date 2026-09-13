@@ -1,0 +1,23 @@
+services:
+  publisher:
+    build:
+      context: ..
+      dockerfile: scripts/Dockerfile.publish-landing-audio
+    working_dir: /workspace
+    environment:
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:?Set ELEVENLABS_API_KEY in the publisher env file}
+      ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:?Set ELEVENLABS_VOICE_ID in the publisher env file}
+      ELEVENLABS_MODEL_ID: ${ELEVENLABS_MODEL_ID:?Set ELEVENLABS_MODEL_ID in the publisher env file}
+      PUBLIC_R2_ACCESS_KEY_ID: ${PUBLIC_R2_ACCESS_KEY_ID:?Set PUBLIC_R2_ACCESS_KEY_ID in the publisher env file}
+      PUBLIC_R2_SECRET_ACCESS_KEY: ${PUBLIC_R2_SECRET_ACCESS_KEY:?Set PUBLIC_R2_SECRET_ACCESS_KEY in the publisher env file}
+      R2_S3_ENDPOINT: ${R2_S3_ENDPOINT:-https://59ca0a9690b257b1cf11c6537737c3f8.r2.cloudflarestorage.com}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-phrasely-public-audio}
+      PUBLIC_AUDIO_BASE_URL: ${PUBLIC_AUDIO_BASE_URL:-https://assets.getphrasely.com}
+      ELEVENLABS_OUTPUT_FORMAT: ${ELEVENLABS_OUTPUT_FORMAT:-mp3_44100_128}
+      ELEVENLABS_STABILITY: ${ELEVENLABS_STABILITY:-0.5}
+      ELEVENLABS_SIMILARITY_BOOST: ${ELEVENLABS_SIMILARITY_BOOST:-0.75}
+      ELEVENLABS_STYLE: ${ELEVENLABS_STYLE:-0}
+      ELEVENLABS_USE_SPEAKER_BOOST: ${ELEVENLABS_USE_SPEAKER_BOOST:-true}
+      ELEVENLABS_SPEED: ${ELEVENLABS_SPEED:-1.0}
+    volumes:
+      - ..:/workspace
