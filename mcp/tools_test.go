@@ -42,6 +42,23 @@ func TestExplorationInstructionsRequireOneUsefulConnection(t *testing.T) {
 	}
 }
 
+func TestExplorationInstructionsAllowComparingBothHeadwords(t *testing.T) {
+	for name, instructions := range map[string]string{
+		"server": serverInstructions,
+		"tool":   explorePhraseInstructions,
+	} {
+		for _, want := range []string{
+			"original and connected expressions together in one sentence",
+			"include both as",
+			"when to use each",
+		} {
+			if !strings.Contains(instructions, want) {
+				t.Errorf("%s exploration instructions do not contain %q", name, want)
+			}
+		}
+	}
+}
+
 func TestExplorationInstructionsRequireCanonicalHeadwordsAcrossChoices(t *testing.T) {
 	for _, want := range []string{
 		`"unbeknownst to me" and "unbeknownst to the engineering team" both use the headword "unbeknownst to"`,
@@ -89,10 +106,13 @@ func TestRenderPhraseChoicesHandler(t *testing.T) {
 		Headwords: []Headword{{Text: "pernicious", Canonical: "pernicious", Meaning: "test gloss"}},
 	}
 	connection := PhraseChoice{
-		Label:     "A nuanced near-synonym",
-		Phrase:    "The policy's insidious effects only became clear years later.",
-		Headwords: []Headword{{Text: "insidious", Canonical: "insidious", Meaning: "test gloss"}},
-		Note:      "Insidious also describes gradual harm, but it more strongly suggests that the harm develops subtly or deceptively.",
+		Label:  "A nuanced near-synonym",
+		Phrase: "The policy seemed pernicious at first, but its insidious effects only became clear years later.",
+		Headwords: []Headword{
+			{Text: "pernicious", Canonical: "pernicious", Meaning: "harmful, especially gradually"},
+			{Text: "insidious", Canonical: "insidious", Meaning: "harmful in a subtle or deceptive way"},
+		},
+		Note: "Use pernicious for something generally harmful, and insidious when emphasizing that the harm develops subtly or deceptively.",
 	}
 	choices := []PhraseChoice{choice, secondChoice, connection}
 
@@ -117,7 +137,7 @@ func TestRenderPhraseChoicesHandler(t *testing.T) {
 		choice.Note,
 		"3. " + connection.Label,
 		connection.Phrase,
-		"Headwords: insidious",
+		"Headwords: insidious, pernicious",
 		connection.Note,
 		"choose option 1, 2, or 3 to save",
 	} {

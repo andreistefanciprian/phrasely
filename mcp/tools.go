@@ -52,9 +52,9 @@ Do this locally. Do not persist anything — saving is a separate step handled b
 	- Include exactly one compact, save-ready teaching connection as choice 3 in render_phrase_choices; do not repeat it in conversational prose.
 	- Choose the highest-value link for this expression, in this order: a likely confusable word; a meaningful opposite or contrast; a nuanced near-synonym; a register alternative; a common collocation or grammatical construction; a word-family link; a common learner mistake or meaning boundary; or, when none of those is genuinely useful, a memorable association.
 	- Use the selected category as the card title. Never title the card "One useful connection".
-	- Construct the connection's phrase, structured headwords, and note using the add_phrase field rules. Make the phrase a memorable example worth saving. When the connection introduces a distinct word or expression, its headwords and their source_url fields must describe that connected expression rather than repeating the original target.
+	- Construct the connection's phrase, structured headwords, and note using the add_phrase field rules. Make the phrase a memorable example worth saving. When natural and useful, demonstrate the original and connected expressions together in one sentence and include both as structured headwords with sentence-specific meanings and source_url fields. Otherwise, use only the connected expression as the card's headword.
 	- Ground the connection phrase in another realistic context from the user's life, following the same personalization and no-invention rules as choices 1 and 2.
-	- Use the note to explain the distinction or connection clearly in one or two short sentences. A single connection may mention a tightly related pair, such as a confusable word and the true opposite, when that materially improves understanding.
+	- Use the note to explain the relationship or difference and when to use each expression in one or two short sentences. A single connection may mention a tightly related pair, such as a confusable word and the true opposite, when that materially improves understanding.
 	- Never force an unnatural opposite, invent a similarity, repeat the usage note, or turn the aside into a second lesson.`
 
 // registerTools attaches the Phrasely tools to the MCP server.
@@ -219,13 +219,13 @@ type PhraseChoice struct {
 	Label       string     `json:"label,omitempty" jsonschema:"Short card title. Label choice 1 Original context when the user supplied one, otherwise use a concise personal-context label. Give choice 2 a concise personal-context label. For choice 3, use the selected learning-connection category, such as A likely confusable word or A nuanced near-synonym; never use One useful connection."`
 	Recommended bool       `json:"recommended,omitempty" jsonschema:"True for at most one especially memorable or useful choice."`
 	Phrase      string     `json:"phrase" jsonschema:"Complete save-ready phrase following the add_phrase phrase field rules."`
-	Headwords   []Headword `json:"headwords" jsonschema:"One or more structured expressions. Choices 1 and 2 share canonical forms; actual text and contextual meanings may differ."`
-	Note        string     `json:"note,omitempty" jsonschema:"Save-ready usage note following the add_phrase note field rules. Choice 3 requires one or two short sentences explaining its connection to the original target."`
+	Headwords   []Headword `json:"headwords" jsonschema:"One or more structured expressions. Choices 1 and 2 share canonical forms; actual text and contextual meanings may differ. Choice 3 may include both the original and connected expressions when its sentence naturally demonstrates both."`
+	Note        string     `json:"note,omitempty" jsonschema:"Save-ready usage note following the add_phrase note field rules. Choice 3 requires one or two short sentences explaining the relationship or difference and when to use each expression."`
 }
 
 // RenderPhraseChoicesInput is the input schema for render_phrase_choices.
 type RenderPhraseChoicesInput struct {
-	Choices []PhraseChoice `json:"choices" jsonschema:"Exactly three save-ready cards. Choice 1 refines the user's supplied context, or uses a personalized context when none was supplied. Choice 2 is a distinct context the user could realistically use in their own life. These first two choices must use identical canonical headword sets. Choice 3 is one personalized learning connection and may use different headwords for a connected expression."`
+	Choices []PhraseChoice `json:"choices" jsonschema:"Exactly three save-ready cards. Choice 1 refines the user's supplied context, or uses a personalized context when none was supplied. Choice 2 is a distinct context the user could realistically use in their own life. These first two choices must use identical canonical headword sets. Choice 3 is one personalized learning connection and may use the connected expression alone or both the original and connected expressions in one natural comparison sentence."`
 }
 
 // RenderPhraseChoicesOutput mirrors the render input as structured content for
