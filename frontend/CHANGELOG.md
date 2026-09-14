@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.0...frontend-v0.18.1) (2026-09-14)
+
+
+### Bug Fixes
+
+* **frontend:** keep landing listen control transparent ([74a40cd](https://github.com/andreistefanciprian/phrasely/commit/74a40cda95f62002a57eede607fbbcc04b3fd512))
+
 ## [0.18.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.17.0...frontend-v0.18.0) (2026-09-14)
 
 
