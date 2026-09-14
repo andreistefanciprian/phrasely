@@ -102,7 +102,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `DATABASE_URL` | backend | — | Required |
 | `JWT_SECRET` | backend | — | Required |
 | `PORT` | all | 8080/3000/8081 | Per service |
-| `BASE_URL` | backend | `http://localhost:3000` | Frontend origin for magic links |
+| `BASE_URL` | backend | `http://localhost:3000` | Absolute HTTP(S) frontend origin for magic links; invalid values prevent startup |
 | `API_HOST` | frontend, mcp | `http://localhost:8080` | Private API address (overridden in prod) |
 | `AUDIO_PUBLIC_BASE_URL` | frontend | `https://assets.getphrasely.com` | Public origin for editorial landing-page audio |
 | `OPENAI_API_KEY` | backend | — | Optional; embeddings and backend `/api/v1/phrases/curate` endpoint disabled if unset |
@@ -113,7 +113,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `R2_BUCKET` | backend | — | Optional; private phrase-audio bucket |
 | `R2_ACCESS_KEY_ID` | backend | — | Optional; private R2 access credential |
 | `R2_SECRET_ACCESS_KEY` | backend | — | Optional; private R2 secret credential |
-| `RESEND_API_KEY` | backend, phrase-digest | — | Optional; emails logged to stdout if unset |
+| `RESEND_API_KEY` | backend, phrase-digest | — | Optional; when unset, the API logs magic links only for a loopback `BASE_URL` and disables delivery otherwise; the phrase-digest worker logs emails |
 | `EMAIL_FROM` | backend, phrase-digest | — | Required when `RESEND_API_KEY` is set |
 | `MCP_BASE_URL` | mcp | `http://localhost:8081` | Public MCP URL for OAuth discovery |
 | `FRONTEND_BASE_URL` | mcp | `http://localhost:3000` | Public frontend URL for OAuth discovery |
@@ -172,7 +172,7 @@ MCP server is the public OAuth face; backend handles the real work over the priv
 ## Auth (magic link — complete)
 
 - JWT expiry: 30 days (configurable via `JWT_TTL`); token expiry: 15 min (configurable via `MAGIC_LINK_TTL`); tokens are single-use
-- In dev: magic link logged to stdout; in prod: email via Resend
+- With a loopback `BASE_URL`: magic links are logged to stdout when Resend is not configured. With a non-loopback `BASE_URL`: missing Resend configuration disables delivery without logging the link. In production, configure Resend.
 - `user_id` extracted from JWT by middleware and injected into request context; all phrase endpoints scope queries to it
 
 ## Data model

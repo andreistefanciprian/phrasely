@@ -60,6 +60,14 @@ func (s *LogSender) SendMagicLink(to, link string) error {
 	return nil
 }
 
+// DisabledSender fails closed when a deployed service has no email provider.
+// It never logs message contents, which may contain authentication secrets.
+type DisabledSender struct{}
+
+func (s *DisabledSender) SendMagicLink(_, _ string) error {
+	return fmt.Errorf("email delivery is not configured")
+}
+
 func renderMagicLink(to, link string) (string, error) {
 	var buf bytes.Buffer
 	if err := magicLinkTmpl.Execute(&buf, struct{ To, Link string }{to, link}); err != nil {

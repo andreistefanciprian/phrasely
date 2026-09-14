@@ -56,10 +56,10 @@ func (m *mockStore) SearchPhrasesBySimilarity(_ context.Context, _ string, _ []f
 func (m *mockStore) GetRelatedPhrases(_ context.Context, _ string, _ string, _ float64, _ int) ([]db.Phrase, error) {
 	panic("not expected in waitlist tests")
 }
-func (m *mockStore) CreateMagicLinkToken(_ context.Context, _ string, _ time.Time) (*db.MagicLinkToken, error) {
+func (m *mockStore) CreateMagicLinkToken(_ context.Context, _ string, _ []byte, _ time.Time) (*db.MagicLinkToken, error) {
 	panic("not expected in waitlist tests")
 }
-func (m *mockStore) GetMagicLinkToken(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+func (m *mockStore) GetMagicLinkToken(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 	panic("not expected in waitlist tests")
 }
 func (m *mockStore) ConsumeMagicLinkToken(_ context.Context, _ string) (*db.User, error) {

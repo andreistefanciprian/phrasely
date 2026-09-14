@@ -26,7 +26,6 @@ type User struct {
 type MagicLinkToken struct {
 	ID        string     `json:"id"`
 	Email     string     `json:"email"`
-	Token     string     `json:"token"`
 	ExpiresAt time.Time  `json:"expires_at"`
 	UsedAt    *time.Time `json:"used_at"`
 	CreatedAt time.Time  `json:"created_at"`
@@ -164,8 +163,8 @@ type Store interface {
 	GetRelatedPhrases(ctx context.Context, userID string, phraseID string, maxDist float64, limit int) ([]Phrase, error)
 
 	// Magic-link auth methods
-	CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*MagicLinkToken, error)
-	GetMagicLinkToken(ctx context.Context, token string) (*MagicLinkToken, error)
+	CreateMagicLinkToken(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*MagicLinkToken, error)
+	GetMagicLinkToken(ctx context.Context, tokenDigest []byte) (*MagicLinkToken, error)
 	ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*User, error)
 
 	// OAuth 2.1 methods
@@ -383,28 +382,28 @@ func (s *PostgresStore) CreatePhrase(ctx context.Context, userID string, req Cre
 }
 
 // CreateMagicLinkToken inserts a challenge without creating a user account.
-func (s *PostgresStore) CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*MagicLinkToken, error) {
+func (s *PostgresStore) CreateMagicLinkToken(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*MagicLinkToken, error) {
 	var t MagicLinkToken
 	err := s.Pool.QueryRow(ctx,
-		`INSERT INTO magic_link_tokens (email, expires_at)
-		 VALUES ($1, $2)
-		 RETURNING id, email, token, expires_at, used_at, created_at`,
-		email, expiresAt,
-	).Scan(&t.ID, &t.Email, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
+		`INSERT INTO magic_link_tokens (email, token_digest, expires_at)
+		 VALUES ($1, $2, $3)
+		 RETURNING id, email, expires_at, used_at, created_at`,
+		email, tokenDigest, expiresAt,
+	).Scan(&t.ID, &t.Email, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("create magic link token: %w", err)
 	}
 	return &t, nil
 }
 
-// GetMagicLinkToken fetches a token record by its token value.
+// GetMagicLinkToken fetches a token record by the SHA-256 digest of its raw token.
 // Returns ErrNotFound if no match.
-func (s *PostgresStore) GetMagicLinkToken(ctx context.Context, token string) (*MagicLinkToken, error) {
+func (s *PostgresStore) GetMagicLinkToken(ctx context.Context, tokenDigest []byte) (*MagicLinkToken, error) {
 	var t MagicLinkToken
 	err := s.Pool.QueryRow(ctx,
-		`SELECT id, email, token, expires_at, used_at, created_at
-		 FROM magic_link_tokens WHERE token = $1`, token,
-	).Scan(&t.ID, &t.Email, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
+		`SELECT id, email, expires_at, used_at, created_at
+		 FROM magic_link_tokens WHERE token_digest = $1`, tokenDigest,
+	).Scan(&t.ID, &t.Email, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

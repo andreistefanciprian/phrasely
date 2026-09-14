@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/andreistefanciprian/phrasely/internal/audio"
@@ -126,8 +127,14 @@ func newMailer(cfg config) email.Sender {
 		return email.NewResendSender(cfg.resendAPIKey, cfg.emailFrom)
 	}
 
-	slog.Warn("RESEND_API_KEY or EMAIL_FROM not set — magic links logged to stdout")
-	return &email.LogSender{}
+	baseURL, err := url.Parse(cfg.baseURL)
+	if err == nil && (baseURL.Hostname() == "localhost" || baseURL.Hostname() == "127.0.0.1" || baseURL.Hostname() == "::1") {
+		slog.Warn("RESEND_API_KEY or EMAIL_FROM not set — magic links logged to stdout for local development")
+		return &email.LogSender{}
+	}
+
+	slog.Error("RESEND_API_KEY or EMAIL_FROM not set — magic-link delivery disabled")
+	return &email.DisabledSender{}
 }
 
 func registerOpenAIRoutes(r *mux.Router, apiKey string) *embeddings.Service {

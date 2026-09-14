@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -64,6 +65,10 @@ func loadConfig() (config, error) {
 	}
 	if cfg.jwtSecret == "" {
 		return config{}, fmt.Errorf("JWT_SECRET is not set")
+	}
+	baseURL, err := url.Parse(cfg.baseURL)
+	if err != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Hostname() == "" {
+		return config{}, fmt.Errorf("BASE_URL must be an absolute http(s) URL")
 	}
 
 	return cfg, nil
