@@ -86,8 +86,8 @@
 
 /* Public landing/story phrase playback. Mirrors the authenticated Shuffle control. */
 .landing-phrase-actions { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-bottom: 0.8rem; }
-.landing-listen { min-height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--secondary); font: inherit; cursor: pointer; }
-.landing-listen:hover, .landing-listen:focus-visible { color: var(--navy); background: var(--surface-subtle); outline: none; }
+.landing-listen { min-height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: 999px; -webkit-appearance: none; appearance: none; background: transparent; box-shadow: none; color: var(--secondary); font: inherit; cursor: pointer; }
+.landing-listen:hover, .landing-listen:focus-visible { color: var(--navy); background: transparent; outline: none; }
 .landing-listen svg { width: 33px; height: 33px; flex: none; transform: scale(0.82); }
 .landing-listen-label { width: 52px; font-size: 11px; letter-spacing: 0.16em; line-height: 1; text-align: left; }
 .landing-listen[data-state="loading"] { color: #9DA3CC; }

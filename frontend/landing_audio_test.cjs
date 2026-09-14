@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const {audioURL, createController} = require('./static/landing-audio.js');
 
 function element() {
@@ -80,4 +81,10 @@ test('button activation does not bubble into phrase shuffle', async () => {
   let stopped = false;
   await button.events.click({stopPropagation() { stopped = true; }});
   assert.equal(stopped, true);
+});
+
+test('landing Listen control stays transparent across browser interaction states', () => {
+  const css = fs.readFileSync('./static/app.css', 'utf8');
+  assert.match(css, /\.landing-listen \{[^}]*-webkit-appearance: none;[^}]*appearance: none;[^}]*background: transparent;[^}]*box-shadow: none;/);
+  assert.match(css, /\.landing-listen:hover, \.landing-listen:focus-visible \{[^}]*background: transparent;/);
 });
