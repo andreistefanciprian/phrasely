@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.1](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.0...backend-v0.13.1) (2026-09-14)
+
+
+### Bug Fixes
+
+* **auth:** defer user creation until verification ([b25c9a9](https://github.com/andreistefanciprian/phrasely/commit/b25c9a956b38307eb0474e2c7b16999223e84716))
+* **auth:** validate magic-link email requests ([e9acb9f](https://github.com/andreistefanciprian/phrasely/commit/e9acb9fa65234d2ae705ac7ea3bf0a600d99b9a1))
+
 ## [0.13.0](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.12.0...backend-v0.13.0) (2026-09-12)
 
 
