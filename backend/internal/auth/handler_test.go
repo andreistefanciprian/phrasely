@@ -25,27 +25,23 @@ const (
 // mockStore satisfies db.Store for auth tests.
 // Only the auth methods are wired; phrase methods panic if called.
 type mockStore struct {
-	getMagicLinkToken    func(ctx context.Context, token string) (*db.MagicLinkToken, error)
-	markTokenUsed        func(ctx context.Context, tokenID string) error
-	upsertUser           func(ctx context.Context, email string) (*db.User, error)
-	createMagicLinkToken func(ctx context.Context, userID string, expiresAt time.Time) (*db.MagicLinkToken, error)
+	getMagicLinkToken     func(ctx context.Context, token string) (*db.MagicLinkToken, error)
+	consumeMagicLinkToken func(ctx context.Context, tokenID string) (*db.User, error)
+	createMagicLinkToken  func(ctx context.Context, email string, expiresAt time.Time) (*db.MagicLinkToken, error)
 }
 
 func (m *mockStore) Close() {}
-func (m *mockStore) UpsertUser(ctx context.Context, email string) (*db.User, error) {
-	return m.upsertUser(ctx, email)
-}
-func (m *mockStore) CreateMagicLinkToken(ctx context.Context, userID string, expiresAt time.Time) (*db.MagicLinkToken, error) {
+func (m *mockStore) CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*db.MagicLinkToken, error) {
 	if m.createMagicLinkToken != nil {
-		return m.createMagicLinkToken(ctx, userID, expiresAt)
+		return m.createMagicLinkToken(ctx, email, expiresAt)
 	}
 	panic("not expected in auth tests")
 }
 func (m *mockStore) GetMagicLinkToken(ctx context.Context, token string) (*db.MagicLinkToken, error) {
 	return m.getMagicLinkToken(ctx, token)
 }
-func (m *mockStore) MarkTokenUsed(ctx context.Context, tokenID string) error {
-	return m.markTokenUsed(ctx, tokenID)
+func (m *mockStore) ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*db.User, error) {
+	return m.consumeMagicLinkToken(ctx, tokenID)
 }
 func (m *mockStore) CreatePhrase(_ context.Context, _ string, _ db.CreatePhraseRequest) (*db.Phrase, error) {
 	panic("not expected in auth tests")
@@ -140,7 +136,7 @@ func newTestServer(store db.Store) *httptest.Server {
 func validToken() *db.MagicLinkToken {
 	return &db.MagicLinkToken{
 		ID:        testTokenID,
-		UserID:    testUserID,
+		Email:     "user@example.com",
 		Token:     testTokenVal,
 		ExpiresAt: time.Now().Add(15 * time.Minute),
 		UsedAt:    nil,
@@ -152,7 +148,9 @@ func TestVerify_Success(t *testing.T) {
 		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { return nil },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
+			return &db.User{ID: testUserID, Email: "user@example.com"}, nil
+		},
 	}
 
 	srv := newTestServer(store)
@@ -175,6 +173,13 @@ func TestVerify_Success(t *testing.T) {
 	if body["token"] == "" {
 		t.Error("expected a JWT token in response")
 	}
+	userID, err := ParseJWT(body["token"], []byte(testSecret))
+	if err != nil {
+		t.Fatalf("parse JWT: %v", err)
+	}
+	if userID != testUserID {
+		t.Errorf("expected JWT for verified user %q, got %q", testUserID, userID)
+	}
 }
 
 func TestVerify_TokenNotFound(t *testing.T) {
@@ -182,7 +187,7 @@ func TestVerify_TokenNotFound(t *testing.T) {
 		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 			return nil, db.ErrNotFound
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { panic("should not be called") },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
 	}
 
 	srv := newTestServer(store)
@@ -207,7 +212,7 @@ func TestVerify_TokenAlreadyUsed(t *testing.T) {
 			tok.UsedAt = &usedAt
 			return tok, nil
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { panic("should not be called") },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
 	}
 
 	srv := newTestServer(store)
@@ -231,7 +236,7 @@ func TestVerify_TokenExpired(t *testing.T) {
 			tok.ExpiresAt = time.Now().Add(-1 * time.Minute)
 			return tok, nil
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { panic("should not be called") },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
 	}
 
 	srv := newTestServer(store)
@@ -253,7 +258,7 @@ func TestVerify_InvalidUUID(t *testing.T) {
 		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 			panic("should not be called for non-UUID token")
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { panic("should not be called") },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
 	}
 
 	srv := newTestServer(store)
@@ -292,8 +297,8 @@ func TestVerify_RaceConditionAlreadyConsumed(t *testing.T) {
 		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
-		markTokenUsed: func(_ context.Context, _ string) error {
-			return db.ErrNotFound
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
+			return nil, db.ErrNotFound
 		},
 	}
 
@@ -319,16 +324,39 @@ func newTestServerWithMailer(store db.Store, mailer email.Sender) *httptest.Serv
 
 func requestStore() *mockStore {
 	return &mockStore{
-		upsertUser: func(_ context.Context, _ string) (*db.User, error) {
-			return &db.User{ID: testUserID, Email: "user@example.com"}, nil
-		},
 		createMagicLinkToken: func(_ context.Context, _ string, _ time.Time) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
 		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
-		markTokenUsed: func(_ context.Context, _ string) error { return nil },
+		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
+			return &db.User{ID: testUserID, Email: "user@example.com"}, nil
+		},
+	}
+}
+
+func TestRequest_CreatesPendingChallengeForEmail(t *testing.T) {
+	store := requestStore()
+	store.createMagicLinkToken = func(_ context.Context, email string, _ time.Time) (*db.MagicLinkToken, error) {
+		if email != "user@example.com" {
+			t.Fatalf("expected pending challenge for user@example.com, got %q", email)
+		}
+		return validToken(), nil
+	}
+
+	srv := newTestServerWithMailer(store, &spySender{})
+	defer srv.Close()
+
+	resp, err := http.Post(srv.URL+"/auth/request", "application/json",
+		strings.NewReader(`{"email":"user@example.com"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 }
 
@@ -374,9 +402,7 @@ func TestRequest_MailerErrorStillReturns200(t *testing.T) {
 }
 
 func TestRequest_MissingEmail(t *testing.T) {
-	srv := newTestServer(&mockStore{upsertUser: func(_ context.Context, _ string) (*db.User, error) {
-		panic("should not be called")
-	}})
+	srv := newTestServer(&mockStore{})
 	defer srv.Close()
 
 	resp, err := http.Post(srv.URL+"/auth/request", "application/json", strings.NewReader(`{}`))
@@ -391,9 +417,7 @@ func TestRequest_MissingEmail(t *testing.T) {
 }
 
 func TestRequest_RejectsSQLInjectionPayloadAsEmail(t *testing.T) {
-	srv := newTestServer(&mockStore{upsertUser: func(_ context.Context, _ string) (*db.User, error) {
-		panic("should not be called")
-	}})
+	srv := newTestServer(&mockStore{})
 	defer srv.Close()
 
 	payload := `{"email":"AND (SELECT 1662 FROM(SELECT COUNT(*),CONCAT('fhychc',((SELECT (ELT(1662=1662,1)))),'bylhxu',FLOOR(RAND(0)*2))x FROM INFORMATION_SCHEMA.PLUGINS GROUP BY x)a)-- -"}`

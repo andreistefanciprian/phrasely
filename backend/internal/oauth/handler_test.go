@@ -59,14 +59,15 @@ func (m *mockStore) DeletePhrase(_ context.Context, _ string, _ string) error { 
 func (m *mockStore) UpdatePhrase(_ context.Context, _ string, _ string, _ db.UpdatePhraseRequest) (*db.Phrase, error) {
 	panic("not expected")
 }
-func (m *mockStore) UpsertUser(_ context.Context, _ string) (*db.User, error) { panic("not expected") }
 func (m *mockStore) CreateMagicLinkToken(_ context.Context, _ string, _ time.Time) (*db.MagicLinkToken, error) {
 	panic("not expected")
 }
 func (m *mockStore) GetMagicLinkToken(_ context.Context, _ string) (*db.MagicLinkToken, error) {
 	panic("not expected")
 }
-func (m *mockStore) MarkTokenUsed(_ context.Context, _ string) error { panic("not expected") }
+func (m *mockStore) ConsumeMagicLinkToken(_ context.Context, _ string) (*db.User, error) {
+	panic("not expected")
+}
 func (m *mockStore) ConsumeAuthorizationCode(ctx context.Context, code, clientID string) (*db.OAuthAuthorizationCode, error) {
 	if m.consumeAuthorizationCode != nil {
 		return m.consumeAuthorizationCode(ctx, code, clientID)

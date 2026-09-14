@@ -47,8 +47,7 @@ type requestBody struct {
 var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`)
 
 // request handles POST /auth/request.
-// It upserts the user by email, generates a magic link token,
-// and logs the link to stdout (in production this would send an email).
+// It creates a pending email challenge without creating a user account.
 func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1024)
 	dec := json.NewDecoder(r.Body)
@@ -68,14 +67,7 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := h.store.UpsertUser(r.Context(), body.Email)
-	if err != nil {
-		slog.Error("upsert user", "error", err)
-		respond(w, http.StatusInternalServerError, map[string]string{"error": "failed to process request"})
-		return
-	}
-
-	token, err := h.store.CreateMagicLinkToken(r.Context(), user.ID, time.Now().Add(h.magicLinkTTL))
+	token, err := h.store.CreateMagicLinkToken(r.Context(), body.Email, time.Now().Add(h.magicLinkTTL))
 	if err != nil {
 		slog.Error("create magic link token", "error", err)
 		respond(w, http.StatusInternalServerError, map[string]string{"error": "failed to process request"})
@@ -98,8 +90,8 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 }
 
 // verify handles GET /auth/verify?token=<uuid>.
-// It validates the token (exists, not expired, not used), marks it used,
-// and returns a signed JWT the client uses for all subsequent requests.
+// It validates and consumes the token, creates/finds the verified user, and
+// returns a signed JWT the client uses for all subsequent requests.
 func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 	rawToken := r.URL.Query().Get("token")
 	if rawToken == "" {
@@ -138,7 +130,8 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 	// Atomically consume the token — guards against concurrent requests
 	// claiming the same token. ErrNotFound means it was already used or
 	// expired between our SELECT and this UPDATE.
-	if err := h.store.MarkTokenUsed(r.Context(), record.ID); err != nil {
+	user, err := h.store.ConsumeMagicLinkToken(r.Context(), record.ID)
+	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			respond(w, http.StatusUnauthorized, map[string]string{"error": "token already used or expired"})
 			return
@@ -149,14 +142,14 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Issue a signed JWT containing the user ID
-	signed, err := SignJWT(record.UserID, string(h.jwtSecret), h.jwtTTL)
+	signed, err := SignJWT(user.ID, string(h.jwtSecret), h.jwtTTL)
 	if err != nil {
 		slog.Error("sign jwt", "error", err)
 		respond(w, http.StatusInternalServerError, map[string]string{"error": "failed to issue token"})
 		return
 	}
 
-	slog.Debug("jwt issued", "user_id", record.UserID)
+	slog.Debug("jwt issued", "user_id", user.ID)
 	respond(w, http.StatusOK, map[string]string{"token": signed})
 }
 

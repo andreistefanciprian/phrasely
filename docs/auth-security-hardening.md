@@ -57,9 +57,9 @@ auth_magic_link_rejected
 
 Logs should include a request or Cloudflare trace identifier and the limiting dimension, but not raw email addresses, tokens, authorization headers, or submitted payloads.
 
-### 2. Create users only after email ownership is verified
+### 2. Create users only after email ownership is verified (implemented)
 
-The current request flow upserts a user before the recipient clicks the magic link. Email syntax validation stops obvious payloads, but a scanner can still submit unlimited syntactically valid addresses.
+The request flow stores the email on a pending magic-link challenge without creating a user. The user is created or found only after the recipient presents a valid, unexpired challenge.
 
 A stronger flow is:
 
@@ -67,7 +67,7 @@ A stronger flow is:
 request link -> store pending email challenge -> verify link -> create/find user -> issue JWT
 ```
 
-This prevents unverified addresses from becoming accounts. It requires a migration because `magic_link_tokens` currently references an existing `user_id`. A pending-auth table or a token record containing the normalized email could represent the pre-verification state.
+`magic_link_tokens.email` represents the pre-verification identity. Challenge consumption and user creation happen in one database transaction, so a failed user write does not consume the link. This prevents unverified addresses from becoming accounts while retaining single-use semantics under concurrent verification attempts.
 
 ### 3. Canonicalize email identity
 
@@ -151,7 +151,7 @@ Monitoring should alert on bursts or sustained changes rather than individual in
 1. Deploy the current validation, generic UI, masking, and rejection logging changes.
 2. Add independent IP and normalized-email rate limits.
 3. Normalize stored identity and add case-insensitive uniqueness.
-4. Defer user creation until link verification.
+4. Defer user creation until link verification. (Implemented.)
 5. Invalidate superseded links and clean up expired token records.
 6. Hash magic-link tokens at rest.
 7. Revisit revocable sessions when the product needs immediate account-wide invalidation.
