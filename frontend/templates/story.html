@@ -82,14 +82,7 @@
     <p class="shuffle-phrase" id="story-shuffle-phrase" aria-live="polite">{{ .InitialPhrase }}</p>
     <p><span class="shuffle-keyword" id="story-shuffle-keyword">{{ .InitialKeyword }}</span></p>
     <p class="shuffle-definition" id="story-shuffle-definition">{{ .InitialDefinition }}</p>
-    <div class="landing-phrase-actions">
-      <button class="landing-listen" id="story-listen" type="button" data-state="stopped" aria-label="Listen to phrase" aria-pressed="false">
-        <svg viewBox="0 0 22 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h3l4-3.5v11l-4-3.5h-3z"></path><path class="speaker-arc" d="M13 7a4 4 0 0 1 0 6"></path><path class="speaker-arc speaker-arc-far" d="M16 4.5a7.5 7.5 0 0 1 0 11"></path></svg>
-        <span class="landing-listen-label">LISTEN</span>
-      </button>
-    </div>
-    <p class="landing-audio-error" id="story-audio-error" role="status"></p>
-    <audio id="story-phrase-audio" preload="none"></audio>
+    {{template "landing-audio-control" .}}
     <button class="shuffle-button" id="story-shuffle-button" type="button" aria-label="Shuffle phrase">
       <span class="shuffle-button-label shuffle-button-label--click">Click to shuffle</span>
       <span class="shuffle-button-label shuffle-button-label--tap">Tap to shuffle</span>
@@ -109,16 +102,12 @@
     const definitionEl = document.getElementById('story-shuffle-definition');
     const phrases = JSON.parse(document.getElementById('story-phrase-samples').textContent);
     let currentIndex = Number(card.dataset.initialIndex);
-    const audioController = PhraselyLandingAudio.createController({
-      audio: document.getElementById('story-phrase-audio'),
-      button: document.getElementById('story-listen'),
-      error: document.getElementById('story-audio-error'),
-      currentURL: () => PhraselyLandingAudio.audioURL({{ .AudioPublicBaseURL }}, phrases[currentIndex].audio_path)
-    });
+    const audioController = PhraselyLandingAudio.createControl(card,
+      () => PhraselyLandingAudio.audioURL({{ .AudioPublicBaseURL }}, phrases[currentIndex].audio_path));
 
     function renderPhrase(sample) {
       audioController.stop();
-      document.getElementById('story-audio-error').textContent = '';
+      card.querySelector('.landing-audio-error').textContent = '';
       renderHighlightedPhrase(sample.phrase, sample.highlight);
       keywordEl.textContent = sample.keyword;
       definitionEl.textContent = sample.definition;
