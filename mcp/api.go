@@ -43,8 +43,17 @@ func newAPIClient(baseURL string) *apiClient {
 // PhraseSummary mirrors backend/internal/db.PhraseSummary — lightweight projection
 // returned by GET /api/v1/phrases/summary to reduce token usage in AI contexts.
 type PhraseSummary struct {
-	Phrase    string     `json:"phrase"`
-	Headwords []Headword `json:"headwords"`
+	Phrase    string            `json:"phrase"`
+	Headwords []SummaryHeadword `json:"headwords"`
+}
+
+// SummaryHeadword is the model-facing projection of a stored headword.
+// source_url is intentionally omitted because dictionary links are only needed
+// while authoring and saving a phrase, not when listing saved phrases.
+type SummaryHeadword struct {
+	Text      string `json:"text"`
+	Canonical string `json:"canonical"`
+	Meaning   string `json:"meaning"`
 }
 
 // AddPhraseRequest holds the fields needed to create a new phrase, mirroring
