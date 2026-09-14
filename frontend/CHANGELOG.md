@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.18.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.17.0...frontend-v0.18.0) (2026-09-14)
+
+
+### Features
+
+* **frontend:** add landing audio publisher ([247b7f4](https://github.com/andreistefanciprian/phrasely/commit/247b7f41f86e3c6bb37326cc077df17ba54c539c))
+* **frontend:** add landing page listen control ([cc41aa0](https://github.com/andreistefanciprian/phrasely/commit/cc41aa075334215651cb77adf5b39727fbec65ec))
+
+
+### Bug Fixes
+
+* **frontend:** address landing audio review ([c58b3ab](https://github.com/andreistefanciprian/phrasely/commit/c58b3abcd81084a3bd469a51f3a0c3aa3e5b8562))
+
 ## [0.17.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.16.0...frontend-v0.17.0) (2026-09-12)
 
 
