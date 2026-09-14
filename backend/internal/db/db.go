@@ -22,10 +22,10 @@ type User struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// MagicLinkToken is a single-use token tied to a user, valid for 15 minutes.
+// MagicLinkToken is a single-use email ownership challenge, valid for 15 minutes.
 type MagicLinkToken struct {
 	ID        string     `json:"id"`
-	UserID    string     `json:"user_id"`
+	Email     string     `json:"email"`
 	Token     string     `json:"token"`
 	ExpiresAt time.Time  `json:"expires_at"`
 	UsedAt    *time.Time `json:"used_at"`
@@ -164,10 +164,9 @@ type Store interface {
 	GetRelatedPhrases(ctx context.Context, userID string, phraseID string, maxDist float64, limit int) ([]Phrase, error)
 
 	// Magic-link auth methods
-	UpsertUser(ctx context.Context, email string) (*User, error)
-	CreateMagicLinkToken(ctx context.Context, userID string, expiresAt time.Time) (*MagicLinkToken, error)
+	CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*MagicLinkToken, error)
 	GetMagicLinkToken(ctx context.Context, token string) (*MagicLinkToken, error)
-	MarkTokenUsed(ctx context.Context, tokenID string) error
+	ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*User, error)
 
 	// OAuth 2.1 methods
 	//
@@ -383,46 +382,15 @@ func (s *PostgresStore) CreatePhrase(ctx context.Context, userID string, req Cre
 	return &p, nil
 }
 
-// UpsertUser finds a user by email or creates one if they don't exist yet.
-// Uses DO NOTHING on conflict to avoid writing a new row version for existing users.
-func (s *PostgresStore) UpsertUser(ctx context.Context, email string) (*User, error) {
-	var u User
-
-	// Try insert first; DO NOTHING avoids unnecessary write amplification on conflict.
-	err := s.Pool.QueryRow(ctx,
-		`INSERT INTO users (email)
-		 VALUES ($1)
-		 ON CONFLICT (email) DO NOTHING
-		 RETURNING id, email, created_at`,
-		email,
-	).Scan(&u.ID, &u.Email, &u.CreatedAt)
-
-	if err == nil {
-		return &u, nil // new user created
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, fmt.Errorf("insert user: %w", err)
-	}
-
-	// User already exists — fetch them without touching the row.
-	err = s.Pool.QueryRow(ctx,
-		`SELECT id, email, created_at FROM users WHERE email = $1`, email,
-	).Scan(&u.ID, &u.Email, &u.CreatedAt)
-	if err != nil {
-		return nil, fmt.Errorf("fetch existing user: %w", err)
-	}
-	return &u, nil
-}
-
-// CreateMagicLinkToken inserts a new single-use token for the given user.
-func (s *PostgresStore) CreateMagicLinkToken(ctx context.Context, userID string, expiresAt time.Time) (*MagicLinkToken, error) {
+// CreateMagicLinkToken inserts a challenge without creating a user account.
+func (s *PostgresStore) CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*MagicLinkToken, error) {
 	var t MagicLinkToken
 	err := s.Pool.QueryRow(ctx,
-		`INSERT INTO magic_link_tokens (user_id, expires_at)
+		`INSERT INTO magic_link_tokens (email, expires_at)
 		 VALUES ($1, $2)
-		 RETURNING id, user_id, token, expires_at, used_at, created_at`,
-		userID, expiresAt,
-	).Scan(&t.ID, &t.UserID, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
+		 RETURNING id, email, token, expires_at, used_at, created_at`,
+		email, expiresAt,
+	).Scan(&t.ID, &t.Email, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("create magic link token: %w", err)
 	}
@@ -434,9 +402,9 @@ func (s *PostgresStore) CreateMagicLinkToken(ctx context.Context, userID string,
 func (s *PostgresStore) GetMagicLinkToken(ctx context.Context, token string) (*MagicLinkToken, error) {
 	var t MagicLinkToken
 	err := s.Pool.QueryRow(ctx,
-		`SELECT id, user_id, token, expires_at, used_at, created_at
+		`SELECT id, email, token, expires_at, used_at, created_at
 		 FROM magic_link_tokens WHERE token = $1`, token,
-	).Scan(&t.ID, &t.UserID, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
+	).Scan(&t.ID, &t.Email, &t.Token, &t.ExpiresAt, &t.UsedAt, &t.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -582,24 +550,43 @@ func (s *PostgresStore) RevokeRefreshTokens(ctx context.Context, userID, clientI
 
 // ── Magic-link token methods ──────────────────────────────────────────────────
 
-// MarkTokenUsed atomically consumes the token in a single UPDATE.
-// The WHERE clause guards against race conditions: only succeeds if the token
-// is still unused and not yet expired. Returns ErrNotFound if another request
-// already consumed it, or if it expired between SELECT and UPDATE.
-func (s *PostgresStore) MarkTokenUsed(ctx context.Context, tokenID string) error {
-	tag, err := s.Pool.Exec(ctx,
+// ConsumeMagicLinkToken atomically claims a valid challenge and creates or finds
+// its user. Keeping both operations in one transaction prevents a consumed token
+// from being stranded without an account if user creation fails.
+func (s *PostgresStore) ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*User, error) {
+	tx, err := s.Pool.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("begin consume magic link token: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	var email string
+	err = tx.QueryRow(ctx,
 		`UPDATE magic_link_tokens
 		 SET used_at = NOW()
-		 WHERE id = $1 AND used_at IS NULL AND expires_at > NOW()`,
-		tokenID,
-	)
+		 WHERE id = $1 AND used_at IS NULL AND expires_at > NOW()
+		 RETURNING email`, tokenID,
+	).Scan(&email)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
 	if err != nil {
-		return fmt.Errorf("mark token used: %w", err)
+		return nil, fmt.Errorf("claim magic link token: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+
+	var u User
+	err = tx.QueryRow(ctx,
+		`INSERT INTO users (email) VALUES ($1)
+		 ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
+		 RETURNING id, email, created_at`, email,
+	).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("create verified user: %w", err)
 	}
-	return nil
+	if err := tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("commit consume magic link token: %w", err)
+	}
+	return &u, nil
 }
 
 // ── Embedding methods ─────────────────────────────────────────────────────────

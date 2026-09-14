@@ -12,9 +12,7 @@ sequenceDiagram
 
     User->>Frontend: enters email on /login
     Frontend->>API: POST /auth/request { email }
-    API->>DB: upsert user by email
-    DB-->>API: user { id, email }
-    API->>DB: insert magic_link_tokens (user_id, expires_at = now + 15min)
+    API->>DB: insert magic_link_tokens (email, expires_at = now + 15min)
     DB-->>API: token { token: "uuid" }
 
     alt Production
@@ -39,7 +37,8 @@ sequenceDiagram
     else token expired
         API-->>Frontend: 401 token expired
     else token valid
-        API->>DB: mark token used_at = NOW()
+        API->>DB: atomically mark token used and create/find user by email
+        DB-->>API: verified user { id, email }
         API->>API: sign JWT (sub=user_id, exp=now+30days)
         API-->>Frontend: { token: "<signed JWT>" }
     end
@@ -63,6 +62,7 @@ sequenceDiagram
 | JWT TTL | 30 days |
 | Token reuse | Not allowed — marked used on first click |
 | Token storage | DB (`magic_link_tokens` table) |
+| User creation | After the email challenge is successfully consumed |
 | JWT storage | Browser cookie (`auth_token`, `HttpOnly`, `Secure` in production) |
 | Cookie content | JWT (not a random session ID) |
 | JWT signing | HMAC-SHA256 with `JWT_SECRET` env var |
