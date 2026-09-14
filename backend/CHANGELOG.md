@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.2](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.1...backend-v0.13.2) (2026-09-14)
+
+
+### Bug Fixes
+
+* **auth:** preserve verified users on rollback ([69838e4](https://github.com/andreistefanciprian/phrasely/commit/69838e421adca9712083755afbbe4fe21d983d7f))
+
 ## [0.13.1](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.0...backend-v0.13.1) (2026-09-14)
 
 
