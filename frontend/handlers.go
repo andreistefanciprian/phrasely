@@ -28,6 +28,27 @@ type homeShufflePhrase struct {
 const authCookieName = "auth_token"
 const authCookieTTL = 30 * 24 * time.Hour
 
+var loginEmailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`)
+
+func maskEmail(email string) string {
+	local, domain, ok := strings.Cut(email, "@")
+	if !ok || local == "" || domain == "" {
+		return "your email address"
+	}
+	first := []rune(local)[0]
+	return string(first) + "•••••@" + domain
+}
+
+func logRejectedLogin(r *http.Request, reason string) {
+	slog.Warn("reject login request",
+		"reason", reason,
+		"remote_addr", r.RemoteAddr,
+		"forwarded_for", r.Header.Get("X-Forwarded-For"),
+		"cf_connecting_ip", r.Header.Get("CF-Connecting-IP"),
+		"cf_ray", r.Header.Get("CF-Ray"),
+	)
+}
+
 type ctxKey string
 
 const ctxKeyJWT ctxKey = "jwt"
@@ -165,12 +186,14 @@ func (app *application) loginPage(w http.ResponseWriter, r *http.Request) {
 		// Tighten the global limit: login only needs an email address
 		r.Body = http.MaxBytesReader(w, r.Body, 1024)
 		if err := r.ParseForm(); err != nil {
+			logRejectedLogin(r, "invalid_form")
 			app.render(w, "login.html", map[string]any{"Error": "Invalid request."})
 			return
 		}
 		email := strings.TrimSpace(r.PostForm.Get("email"))
-		if email == "" {
-			app.render(w, "login.html", map[string]any{"Error": "Email is required."})
+		if !loginEmailRe.MatchString(email) {
+			logRejectedLogin(r, "invalid_email")
+			app.render(w, "login.html", map[string]any{"Error": "Enter a valid email address."})
 			return
 		}
 		if err := app.api.RequestMagicLink(email); err != nil {
@@ -178,7 +201,7 @@ func (app *application) loginPage(w http.ResponseWriter, r *http.Request) {
 			app.render(w, "login.html", map[string]any{"Error": "Something went wrong. Try again."})
 			return
 		}
-		app.render(w, "login.html", map[string]any{"Sent": true, "Email": email})
+		app.render(w, "login.html", map[string]any{"Sent": true, "Email": maskEmail(email)})
 
 	default:
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

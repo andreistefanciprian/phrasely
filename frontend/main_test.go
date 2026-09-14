@@ -57,6 +57,69 @@ func TestParseAudioPublicBaseURL(t *testing.T) {
 	}
 }
 
+func TestLoginPageRejectsInvalidEmailBeforeCallingAPI(t *testing.T) {
+	apiCalled := false
+	apiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		apiCalled = true
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer apiServer.Close()
+
+	app := &application{api: newAPIClient(apiServer.URL)}
+	form := url.Values{"email": {"' OR EXISTS (SELECT 1 FROM pg_catalog.pg_tables) --"}}
+	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	w := httptest.NewRecorder()
+
+	app.loginPage(w, req)
+
+	if apiCalled {
+		t.Fatal("invalid email was sent to the API")
+	}
+	if !strings.Contains(w.Body.String(), "Enter a valid email address.") {
+		t.Errorf("response does not show the invalid-email error")
+	}
+	if strings.Contains(w.Body.String(), "pg_catalog") {
+		t.Error("response echoes the rejected email value")
+	}
+}
+
+func TestLoginPageIncludesClientSideEmailValidation(t *testing.T) {
+	app := &application{}
+	req := httptest.NewRequest(http.MethodGet, "/login", nil)
+	w := httptest.NewRecorder()
+
+	app.loginPage(w, req)
+
+	body := w.Body.String()
+	for _, want := range []string{
+		`id="login-form"`,
+		`novalidate`,
+		`event.preventDefault()`,
+		`Enter a valid email address.`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("response does not contain %q", want)
+		}
+	}
+}
+
+func TestMaskEmail(t *testing.T) {
+	tests := []struct {
+		email string
+		want  string
+	}{
+		{"stefan@example.com", "s•••••@example.com"},
+		{"a@example.com", "a•••••@example.com"},
+		{"invalid", "your email address"},
+	}
+	for _, tt := range tests {
+		if got := maskEmail(tt.email); got != tt.want {
+			t.Errorf("maskEmail(%q) = %q, want %q", tt.email, got, tt.want)
+		}
+	}
+}
+
 func TestPrivacyPage(t *testing.T) {
 	app := &application{}
 	req := httptest.NewRequest(http.MethodGet, "/privacy", nil)

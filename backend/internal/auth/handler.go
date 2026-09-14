@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -43,6 +44,8 @@ type requestBody struct {
 	Email string `json:"email"`
 }
 
+var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`)
+
 // request handles POST /auth/request.
 // It upserts the user by email, generates a magic link token,
 // and logs the link to stdout (in production this would send an email).
@@ -53,13 +56,15 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 
 	var body requestBody
 	if err := dec.Decode(&body); err != nil {
+		slog.Warn("reject auth request", "reason", "invalid_body", "remote_addr", r.RemoteAddr)
 		respond(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
 
 	body.Email = strings.TrimSpace(body.Email)
-	if body.Email == "" {
-		respond(w, http.StatusBadRequest, map[string]string{"error": "email is required"})
+	if !emailRe.MatchString(body.Email) {
+		slog.Warn("reject auth request", "reason", "invalid_email", "remote_addr", r.RemoteAddr)
+		respond(w, http.StatusBadRequest, map[string]string{"error": "a valid email is required"})
 		return
 	}
 
