@@ -196,7 +196,9 @@ func (c *apiClient) RevokeOAuthTokens(jwt, clientID string) error {
 func (c *apiClient) VerifyToken(token string) (string, error) {
 	resp, err := c.http.Get(c.baseURL + "/auth/verify?token=" + url.QueryEscape(token))
 	if err != nil {
-		return "", fmt.Errorf("verify token: %w", err)
+		// Transport errors include the full request URL, which contains the raw
+		// magic-link token. Return a sanitized error because callers log it.
+		return "", fmt.Errorf("verify token request failed")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

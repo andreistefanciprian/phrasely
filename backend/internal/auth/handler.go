@@ -1,6 +1,9 @@
 package auth
 
 import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -11,7 +14,6 @@ import (
 
 	"github.com/andreistefanciprian/phrasely/internal/db"
 	"github.com/andreistefanciprian/phrasely/internal/email"
-	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 )
 
@@ -67,7 +69,14 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := h.store.CreateMagicLinkToken(r.Context(), body.Email, time.Now().Add(h.magicLinkTTL))
+	rawToken, tokenDigest, err := newMagicLinkToken()
+	if err != nil {
+		slog.Error("generate magic link token", "error", err)
+		respond(w, http.StatusInternalServerError, map[string]string{"error": "failed to process request"})
+		return
+	}
+
+	_, err = h.store.CreateMagicLinkToken(r.Context(), body.Email, tokenDigest, time.Now().Add(h.magicLinkTTL))
 	if err != nil {
 		slog.Error("create magic link token", "error", err)
 		respond(w, http.StatusInternalServerError, map[string]string{"error": "failed to process request"})
@@ -78,7 +87,7 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 	// Locally: log it to stdout so you can click it directly from the terminal.
 	// /auth-verify is the frontend page; it calls /auth/verify (API) internally.
 	// Keeps the browser landing page separate from the API endpoint.
-	link := h.baseURL + "/auth-verify?token=" + token.Token
+	link := h.baseURL + "/auth-verify?token=" + rawToken
 
 	if err := h.mailer.SendMagicLink(body.Email, link); err != nil {
 		// Log the error but not the link — the link contains the token and must not appear in production logs
@@ -89,7 +98,7 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 	respond(w, http.StatusOK, map[string]string{"message": "magic link sent"})
 }
 
-// verify handles GET /auth/verify?token=<uuid>.
+// verify handles GET /auth/verify?token=<raw token>.
 // It validates and consumes the token, creates/finds the verified user, and
 // returns a signed JWT the client uses for all subsequent requests.
 func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
@@ -98,14 +107,14 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusBadRequest, map[string]string{"error": "token is required"})
 		return
 	}
-	// Validate UUID format before hitting the DB — a non-UUID value would
-	// cause a Postgres cast error that would surface as a 500.
-	if _, err := uuid.Parse(rawToken); err != nil {
+	tokenBytes, err := base64.RawURLEncoding.DecodeString(rawToken)
+	if err != nil || len(tokenBytes) != 32 {
 		respond(w, http.StatusUnauthorized, map[string]string{"error": "invalid token"})
 		return
 	}
+	tokenDigest := sha256.Sum256(tokenBytes)
 
-	record, err := h.store.GetMagicLinkToken(r.Context(), rawToken)
+	record, err := h.store.GetMagicLinkToken(r.Context(), tokenDigest[:])
 	if err != nil {
 		if errors.Is(err, db.ErrNotFound) {
 			respond(w, http.StatusUnauthorized, map[string]string{"error": "invalid token"})
@@ -151,6 +160,16 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 
 	slog.Debug("jwt issued", "user_id", user.ID)
 	respond(w, http.StatusOK, map[string]string{"token": signed})
+}
+
+func newMagicLinkToken() (string, []byte, error) {
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err != nil {
+		return "", nil, err
+	}
+
+	digest := sha256.Sum256(tokenBytes)
+	return base64.RawURLEncoding.EncodeToString(tokenBytes), digest[:], nil
 }
 
 func respond(w http.ResponseWriter, status int, body any) {

@@ -60,6 +60,10 @@ func (s *LogSender) SendPhraseDigest(to string, phrases []DigestPhrase) error {
 	return nil
 }
 
+func (s *DisabledSender) SendPhraseDigest(_ string, _ []DigestPhrase) error {
+	return fmt.Errorf("email delivery is not configured")
+}
+
 // phraseDigestView is the data passed to the phrase-digest template. OpenURL
 // deep-links to the digest's phrase on the shuffle page (always phrases[0] —
 // SendDue currently always sends exactly one phrase per digest).

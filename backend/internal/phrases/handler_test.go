@@ -71,10 +71,10 @@ func (m *mockStore) GetRelatedPhrases(ctx context.Context, userID string, phrase
 }
 
 // Auth methods — not used in phrase tests; panic if called unexpectedly.
-func (m *mockStore) CreateMagicLinkToken(_ context.Context, _ string, _ time.Time) (*db.MagicLinkToken, error) {
+func (m *mockStore) CreateMagicLinkToken(_ context.Context, _ string, _ []byte, _ time.Time) (*db.MagicLinkToken, error) {
 	panic("CreateMagicLinkToken not expected in phrase tests")
 }
-func (m *mockStore) GetMagicLinkToken(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+func (m *mockStore) GetMagicLinkToken(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 	panic("GetMagicLinkToken not expected in phrase tests")
 }
 func (m *mockStore) ConsumeMagicLinkToken(_ context.Context, _ string) (*db.User, error) {

@@ -69,6 +69,29 @@ func TestLoadConfigRequiresDatabaseURLAndJWTSecret(t *testing.T) {
 	}
 }
 
+func TestLoadConfigRequiresAbsoluteHTTPBaseURL(t *testing.T) {
+	tests := []string{
+		"localhost:3000",
+		"://invalid",
+		"ftp://localhost:3000",
+		"https://",
+	}
+
+	for _, baseURL := range tests {
+		t.Run(baseURL, func(t *testing.T) {
+			clearConfigEnv(t)
+			t.Setenv("DATABASE_URL", "postgres://localhost/phrasely")
+			t.Setenv("JWT_SECRET", "test-secret")
+			t.Setenv("BASE_URL", baseURL)
+
+			_, err := loadConfig()
+			if err == nil || !strings.Contains(err.Error(), "BASE_URL must be an absolute http(s) URL") {
+				t.Fatalf("loadConfig() error = %v, want invalid BASE_URL error", err)
+			}
+		})
+	}
+}
+
 func TestLoadConfigReadsAudioConfiguration(t *testing.T) {
 	clearConfigEnv(t)
 	t.Setenv("DATABASE_URL", "postgres://localhost/phrasely")

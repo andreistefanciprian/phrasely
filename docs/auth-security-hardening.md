@@ -26,7 +26,8 @@ The probes did not execute as SQL. Database calls use pgx parameters such as `$1
 | Generic errors | Internal failures are not exposed to the caller. Invalid email responses do not echo the address. |
 | Magic-link lifetime | Links expire after 15 minutes. |
 | Single use | A valid token is atomically marked used and cannot be claimed twice. |
-| Token shape | Malformed token identifiers are rejected before querying PostgreSQL. |
+| Token hashing | Magic-link secrets are generated with cryptographic randomness and only their SHA-256 digests are persisted. |
+| Token shape | Malformed token values are rejected before querying PostgreSQL. |
 | Session cookie | The JWT cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` in production. |
 | Security headers | The frontend sets CSP, frame denial, MIME sniffing prevention, a referrer policy, and a restrictive permissions policy. |
 
@@ -88,11 +89,11 @@ When issuing a new link, invalidate older unused links for the same identity or 
 
 Expired and used records should also be deleted periodically so the token table does not grow without bound.
 
-### 5. Hash magic-link tokens at rest
+### 5. Hash magic-link tokens at rest (implemented)
 
-Magic-link tokens are currently stored as usable plaintext UUID values. Anyone who obtains read access to the database before a token expires could use it to authenticate.
+Magic-link tokens are generated as 32 cryptographically random bytes. The raw URL-safe token is sent only to the recipient, while PostgreSQL stores only its SHA-256 digest. Anyone who obtains read access to the database cannot use a stored digest to authenticate.
 
-Generate a cryptographically random token, send the raw token to the recipient, and store only a SHA-256 digest. On verification, hash the presented token and query by the digest. This follows the same principle as storing password-reset tokens rather than recoverable secrets.
+On verification, the presented token is decoded, hashed, and looked up by digest. The migration intentionally invalidates all existing plaintext tokens instead of retaining transitional compatibility.
 
 Token values and magic-link URLs must never be written to production logs.
 
@@ -153,7 +154,7 @@ Monitoring should alert on bursts or sustained changes rather than individual in
 3. Normalize stored identity and add case-insensitive uniqueness.
 4. Defer user creation until link verification. (Implemented.)
 5. Invalidate superseded links and clean up expired token records.
-6. Hash magic-link tokens at rest.
+6. Hash magic-link tokens at rest. (Implemented.)
 7. Revisit revocable sessions when the product needs immediate account-wide invalidation.
 8. Add adaptive Turnstile only if rate limiting does not adequately control abuse.
 

@@ -12,8 +12,9 @@ sequenceDiagram
 
     User->>Frontend: enters email on /login
     Frontend->>API: POST /auth/request { email }
-    API->>DB: insert magic_link_tokens (email, expires_at = now + 15min)
-    DB-->>API: token { token: "uuid" }
+    API->>API: generate 32-byte random token and SHA-256 digest
+    API->>DB: insert magic_link_tokens (email, token_digest, expires_at = now + 15min)
+    DB-->>API: pending challenge record
 
     alt Production
         API->>Email: send link to user@email.com
@@ -24,10 +25,11 @@ sequenceDiagram
     API-->>Frontend: { message: "magic link sent" }
     Frontend-->>User: renders "check your inbox"
 
-    User->>Frontend: clicks link (GET /auth-verify?token=<uuid>)
-    Frontend->>API: GET /auth/verify?token=<uuid>
+    User->>Frontend: clicks link (GET /auth-verify?token=<raw-token>)
+    Frontend->>API: GET /auth/verify?token=<raw-token>
 
-    API->>DB: look up token by value
+    API->>API: decode token and compute SHA-256 digest
+    API->>DB: look up challenge by token digest
     DB-->>API: token record
 
     alt token not found
@@ -61,7 +63,8 @@ sequenceDiagram
 | Magic link TTL | 15 minutes |
 | JWT TTL | 30 days |
 | Token reuse | Not allowed — marked used on first click |
-| Token storage | DB (`magic_link_tokens` table) |
+| Token generation | 32 cryptographically random bytes, encoded as unpadded URL-safe base64 |
+| Token storage | SHA-256 digest only, in `magic_link_tokens.token_digest`; the raw token is sent in the email link and is not persisted |
 | User creation | After the email challenge is successfully consumed |
 | JWT storage | Browser cookie (`auth_token`, `HttpOnly`, `Secure` in production) |
 | Cookie content | JWT (not a random session ID) |
@@ -77,7 +80,8 @@ The main capability we gave up is immediate server-side revocation. With a sessi
 At the current scale (personal app, around 50 users), we are prioritizing a smoother UX that avoids forced re-logins on frontend restarts/redeploys.
 As usage grows or revocation requirements become stricter, we should revisit the session-ID model (or an equivalent revocation-capable design).
 
-## Local dev
+## Email delivery configuration
 
-The magic link is logged to the API stdout instead of being emailed.
-Run `docker compose logs api` after submitting your email and click the link directly from the terminal.
+When Resend is not configured and `BASE_URL` uses `localhost`, `127.0.0.1`, or `::1`, the magic link is logged to API stdout for local development. Run `docker compose logs api` after submitting your email and click the link directly from the terminal.
+
+For a non-loopback `BASE_URL`, missing `RESEND_API_KEY` or `EMAIL_FROM` disables delivery and does not log the token-bearing link. Production deployments must configure both values.

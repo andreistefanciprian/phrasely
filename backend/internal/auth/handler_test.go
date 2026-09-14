@@ -1,7 +1,10 @@
 package auth
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -19,26 +22,26 @@ const (
 	testSecret   = "test-secret"
 	testUserID   = "550e8400-e29b-41d4-a716-446655440001"
 	testTokenID  = "550e8400-e29b-41d4-a716-446655440002"
-	testTokenVal = "550e8400-e29b-41d4-a716-446655440003"
+	testTokenVal = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 )
 
 // mockStore satisfies db.Store for auth tests.
 // Only the auth methods are wired; phrase methods panic if called.
 type mockStore struct {
-	getMagicLinkToken     func(ctx context.Context, token string) (*db.MagicLinkToken, error)
+	getMagicLinkToken     func(ctx context.Context, tokenDigest []byte) (*db.MagicLinkToken, error)
 	consumeMagicLinkToken func(ctx context.Context, tokenID string) (*db.User, error)
-	createMagicLinkToken  func(ctx context.Context, email string, expiresAt time.Time) (*db.MagicLinkToken, error)
+	createMagicLinkToken  func(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*db.MagicLinkToken, error)
 }
 
 func (m *mockStore) Close() {}
-func (m *mockStore) CreateMagicLinkToken(ctx context.Context, email string, expiresAt time.Time) (*db.MagicLinkToken, error) {
+func (m *mockStore) CreateMagicLinkToken(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*db.MagicLinkToken, error) {
 	if m.createMagicLinkToken != nil {
-		return m.createMagicLinkToken(ctx, email, expiresAt)
+		return m.createMagicLinkToken(ctx, email, tokenDigest, expiresAt)
 	}
 	panic("not expected in auth tests")
 }
-func (m *mockStore) GetMagicLinkToken(ctx context.Context, token string) (*db.MagicLinkToken, error) {
-	return m.getMagicLinkToken(ctx, token)
+func (m *mockStore) GetMagicLinkToken(ctx context.Context, tokenDigest []byte) (*db.MagicLinkToken, error) {
+	return m.getMagicLinkToken(ctx, tokenDigest)
 }
 func (m *mockStore) ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*db.User, error) {
 	return m.consumeMagicLinkToken(ctx, tokenID)
@@ -117,12 +120,14 @@ func (m *mockStore) AddWaitlistSignup(_ context.Context, _, _ string) error {
 type spySender struct {
 	called bool
 	to     string
+	link   string
 	err    error // error to return
 }
 
-func (s *spySender) SendMagicLink(to, _ string) error {
+func (s *spySender) SendMagicLink(to, link string) error {
 	s.called = true
 	s.to = to
+	s.link = link
 	return s.err
 }
 func (s *spySender) SendPhraseDigest(_ string, _ []email.DigestPhrase) error { return nil }
@@ -137,15 +142,19 @@ func validToken() *db.MagicLinkToken {
 	return &db.MagicLinkToken{
 		ID:        testTokenID,
 		Email:     "user@example.com",
-		Token:     testTokenVal,
 		ExpiresAt: time.Now().Add(15 * time.Minute),
 		UsedAt:    nil,
 	}
 }
 
 func TestVerify_Success(t *testing.T) {
+	tokenBytes, _ := base64.RawURLEncoding.DecodeString(testTokenVal)
+	wantDigest := sha256.Sum256(tokenBytes)
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, digest []byte) (*db.MagicLinkToken, error) {
+			if !bytes.Equal(digest, wantDigest[:]) {
+				t.Fatalf("expected SHA-256 digest %x, got %x", wantDigest, digest)
+			}
 			return validToken(), nil
 		},
 		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
@@ -184,7 +193,7 @@ func TestVerify_Success(t *testing.T) {
 
 func TestVerify_TokenNotFound(t *testing.T) {
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 			return nil, db.ErrNotFound
 		},
 		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
@@ -207,7 +216,7 @@ func TestVerify_TokenNotFound(t *testing.T) {
 func TestVerify_TokenAlreadyUsed(t *testing.T) {
 	usedAt := time.Now().Add(-1 * time.Minute)
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 			tok := validToken()
 			tok.UsedAt = &usedAt
 			return tok, nil
@@ -231,7 +240,7 @@ func TestVerify_TokenAlreadyUsed(t *testing.T) {
 
 func TestVerify_TokenExpired(t *testing.T) {
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 			tok := validToken()
 			tok.ExpiresAt = time.Now().Add(-1 * time.Minute)
 			return tok, nil
@@ -253,10 +262,10 @@ func TestVerify_TokenExpired(t *testing.T) {
 	}
 }
 
-func TestVerify_InvalidUUID(t *testing.T) {
+func TestVerify_InvalidToken(t *testing.T) {
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
-			panic("should not be called for non-UUID token")
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
+			panic("should not be called for malformed token")
 		},
 		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) { panic("should not be called") },
 	}
@@ -264,7 +273,7 @@ func TestVerify_InvalidUUID(t *testing.T) {
 	srv := newTestServer(store)
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/auth/verify?token=not-a-uuid")
+	resp, err := http.Get(srv.URL + "/auth/verify?token=malformed")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +303,7 @@ func TestVerify_RaceConditionAlreadyConsumed(t *testing.T) {
 	// MarkTokenUsed returns ErrNotFound — simulates a concurrent request
 	// consuming the token between our SELECT and UPDATE.
 	store := &mockStore{
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
 		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
@@ -324,10 +333,10 @@ func newTestServerWithMailer(store db.Store, mailer email.Sender) *httptest.Serv
 
 func requestStore() *mockStore {
 	return &mockStore{
-		createMagicLinkToken: func(_ context.Context, _ string, _ time.Time) (*db.MagicLinkToken, error) {
+		createMagicLinkToken: func(_ context.Context, _ string, _ []byte, _ time.Time) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
-		getMagicLinkToken: func(_ context.Context, _ string) (*db.MagicLinkToken, error) {
+		getMagicLinkToken: func(_ context.Context, _ []byte) (*db.MagicLinkToken, error) {
 			return validToken(), nil
 		},
 		consumeMagicLinkToken: func(_ context.Context, _ string) (*db.User, error) {
@@ -338,9 +347,12 @@ func requestStore() *mockStore {
 
 func TestRequest_CreatesPendingChallengeForEmail(t *testing.T) {
 	store := requestStore()
-	store.createMagicLinkToken = func(_ context.Context, email string, _ time.Time) (*db.MagicLinkToken, error) {
+	store.createMagicLinkToken = func(_ context.Context, email string, digest []byte, _ time.Time) (*db.MagicLinkToken, error) {
 		if email != "user@example.com" {
 			t.Fatalf("expected pending challenge for user@example.com, got %q", email)
+		}
+		if len(digest) != sha256.Size {
+			t.Fatalf("expected %d-byte SHA-256 digest, got %d bytes", sha256.Size, len(digest))
 		}
 		return validToken(), nil
 	}
@@ -362,7 +374,13 @@ func TestRequest_CreatesPendingChallengeForEmail(t *testing.T) {
 
 func TestRequest_MailerCalled(t *testing.T) {
 	spy := &spySender{}
-	srv := newTestServerWithMailer(requestStore(), spy)
+	store := requestStore()
+	var storedDigest []byte
+	store.createMagicLinkToken = func(_ context.Context, _ string, digest []byte, _ time.Time) (*db.MagicLinkToken, error) {
+		storedDigest = append([]byte(nil), digest...)
+		return validToken(), nil
+	}
+	srv := newTestServerWithMailer(store, spy)
 	defer srv.Close()
 
 	resp, err := http.Post(srv.URL+"/auth/request", "application/json",
@@ -380,6 +398,18 @@ func TestRequest_MailerCalled(t *testing.T) {
 	}
 	if spy.to != "user@example.com" {
 		t.Errorf("expected to=user@example.com, got %q", spy.to)
+	}
+	rawToken := strings.TrimPrefix(spy.link, "http://localhost:8080/auth-verify?token=")
+	tokenBytes, err := base64.RawURLEncoding.DecodeString(rawToken)
+	if err != nil || len(tokenBytes) != 32 {
+		t.Fatalf("expected a URL-safe 32-byte raw token in magic link, got %q", rawToken)
+	}
+	wantDigest := sha256.Sum256(tokenBytes)
+	if !bytes.Equal(storedDigest, wantDigest[:]) {
+		t.Fatalf("stored value was not the SHA-256 digest of the emailed raw token")
+	}
+	if bytes.Equal(storedDigest, tokenBytes) {
+		t.Fatal("raw token was passed to the store")
 	}
 }
 
