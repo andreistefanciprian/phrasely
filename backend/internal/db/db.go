@@ -575,13 +575,18 @@ func (s *PostgresStore) ConsumeMagicLinkToken(ctx context.Context, tokenID strin
 	}
 
 	var u User
-	err = tx.QueryRow(ctx,
+	_, err = tx.Exec(ctx,
 		`INSERT INTO users (email) VALUES ($1)
-		 ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
-		 RETURNING id, email, created_at`, email,
-	).Scan(&u.ID, &u.Email, &u.CreatedAt)
+		 ON CONFLICT (email) DO NOTHING`, email,
+	)
 	if err != nil {
 		return nil, fmt.Errorf("create verified user: %w", err)
+	}
+	err = tx.QueryRow(ctx,
+		`SELECT id, email, created_at FROM users WHERE email = $1`, email,
+	).Scan(&u.ID, &u.Email, &u.CreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("get verified user: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit consume magic link token: %w", err)
