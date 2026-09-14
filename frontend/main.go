@@ -162,10 +162,10 @@ func parseAudioPublicBaseURL(value string) (string, error) {
 		value = defaultAudioPublicBaseURL
 	}
 	parsed, err := url.Parse(value)
-	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
-		return "", fmt.Errorf("must be an absolute HTTP(S) URL without credentials, query, or fragment")
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("must be an HTTP(S) origin without credentials, path, query, or fragment")
 	}
-	return strings.TrimRight(parsed.String(), "/"), nil
+	return parsed.Scheme + "://" + parsed.Host, nil
 }
 
 // parseLogLevel maps a LOG_LEVEL string to a slog.Level.
@@ -215,6 +215,7 @@ func (app *application) renderWith(base string, w http.ResponseWriter, name stri
 	t, err := template.ParseFS(files,
 		"templates/"+base,
 		"templates/navbar.html",
+		"templates/landing-audio-control.html",
 		"templates/"+name,
 	)
 	if err != nil {

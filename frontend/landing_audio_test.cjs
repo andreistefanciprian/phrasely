@@ -4,7 +4,7 @@ const {audioURL, createController} = require('./static/landing-audio.js');
 
 function element() {
   return {
-    dataset: {}, attributes: {}, events: {}, textContent: '', currentTime: 0, src: '',
+    dataset: {}, attributes: {}, events: {}, textContent: '', currentTime: 0, src: '', currentSrc: '',
     label: {textContent: ''},
     addEventListener(name, fn) { this.events[name] = fn; },
     setAttribute(name, value) { this.attributes[name] = value; },
@@ -49,6 +49,29 @@ test('controller recovers from unavailable audio and permits retry', async () =>
   assert.equal(controller.getState(), 'stopped');
   assert.equal(error.textContent, "Couldn't play this phrase. Try again.");
   assert.equal(button.attributes['aria-pressed'], 'false');
+});
+
+test('stale media events cannot interrupt a newer phrase', async () => {
+  const audio = element(), button = element(), error = element();
+  let currentURL = 'https://assets.example/landing/first.mp3';
+  const controller = createController({audio, button, error, currentURL: () => currentURL});
+
+  await controller.toggle();
+  audio.currentSrc = currentURL;
+  controller.stop();
+  currentURL = 'https://assets.example/landing/second.mp3';
+  await controller.toggle();
+  assert.equal(controller.getState(), 'playing');
+
+  audio.currentSrc = 'https://assets.example/landing/first.mp3';
+  audio.events.ended();
+  audio.events.error();
+  assert.equal(controller.getState(), 'playing');
+  assert.equal(error.textContent, '');
+
+  audio.currentSrc = currentURL;
+  audio.events.ended();
+  assert.equal(controller.getState(), 'stopped');
 });
 
 test('button activation does not bubble into phrase shuffle', async () => {

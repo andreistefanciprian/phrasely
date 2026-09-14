@@ -12,6 +12,7 @@
     const error = options.error;
     let state = 'stopped';
     let request = 0;
+    let activeURL = '';
 
     function setState(next) {
       state = next;
@@ -25,6 +26,7 @@
 
     function stop() {
       request++;
+      activeURL = '';
       audio.pause();
       audio.currentTime = 0;
       audio.removeAttribute('src');
@@ -48,6 +50,7 @@
         return;
       }
       const currentRequest = ++request;
+      activeURL = src;
       setState('loading');
       audio.src = src;
       try {
@@ -62,15 +65,27 @@
       event.stopPropagation();
       toggle();
     });
-    audio.addEventListener('playing', function () { if (state === 'loading') setState('playing'); });
-    audio.addEventListener('ended', function () { if (state !== 'stopped') stop(); });
-    audio.addEventListener('error', function () { if (state !== 'stopped') fail(); });
+    audio.addEventListener('ended', function () {
+      if (state !== 'stopped' && audio.currentSrc === activeURL) stop();
+    });
+    audio.addEventListener('error', function () {
+      if (state !== 'stopped' && audio.currentSrc === activeURL) fail();
+    });
     setState('stopped');
 
     return { stop: stop, toggle: toggle, getState: function () { return state; } };
   }
 
-  const api = { audioURL: audioURL, createController: createController };
+  function createControl(rootElement, currentURL) {
+    return createController({
+      audio: rootElement.querySelector('.landing-phrase-audio'),
+      button: rootElement.querySelector('.landing-listen'),
+      error: rootElement.querySelector('.landing-audio-error'),
+      currentURL: currentURL
+    });
+  }
+
+  const api = { audioURL: audioURL, createController: createController, createControl: createControl };
   root.PhraselyLandingAudio = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

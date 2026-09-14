@@ -104,6 +104,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `PORT` | all | 8080/3000/8081 | Per service |
 | `BASE_URL` | backend | `http://localhost:3000` | Frontend origin for magic links |
 | `API_HOST` | frontend, mcp | `http://localhost:8080` | Private API address (overridden in prod) |
+| `AUDIO_PUBLIC_BASE_URL` | frontend | `https://assets.getphrasely.com` | Public origin for editorial landing-page audio |
 | `OPENAI_API_KEY` | backend | — | Optional; embeddings and backend `/api/v1/phrases/curate` endpoint disabled if unset |
 | `ELEVENLABS_API_KEY` | backend | — | Optional; server-side credential for Shuffle phrase audio |
 | `ELEVENLABS_VOICE_ID` | backend | — | Optional; single voice used for phrase audio |
