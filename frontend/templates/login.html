@@ -33,12 +33,49 @@
     line-height: 1.5;
   }
 
-  .input { margin-bottom: 0.75rem; }
+  .field { margin-bottom: 0.85rem; }
+
+  .field .input { margin-bottom: 0; }
+
+  .input[aria-invalid="true"] {
+    border-color: var(--danger-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 12%, transparent);
+  }
+
+  .input[aria-invalid="true"]:focus {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+  }
 
   .error {
-    margin-top: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0.5rem 0.2rem 0;
+    color: var(--danger-strong);
     font-size: 0.8rem;
-    color: var(--danger);
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .error::before {
+    content: "!";
+    display: grid;
+    flex: 0 0 1rem;
+    width: 1rem;
+    height: 1rem;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--danger-surface);
+    border: 1px solid var(--danger-border);
+    color: var(--danger-strong);
+    font-size: 0.65rem;
+    font-weight: 700;
+  }
+
+  .error[hidden] {
+    display: none;
   }
 
   .sent {
@@ -68,11 +105,41 @@
       Check your inbox and click the link to sign in.
     </div>
   {{else}}
-    <form method="POST" action="/login">
-      <input class="input" type="email" name="email" placeholder="your@email.com" required autofocus>
+    <form id="login-form" method="POST" action="/login" novalidate>
+      <div class="field">
+        <input class="input" id="email" type="email" name="email" placeholder="your@email.com" autocomplete="email" spellcheck="false" aria-describedby="email-error" {{if .Error}}aria-invalid="true"{{end}} required autofocus>
+        <p class="error" id="email-error" role="alert" aria-live="polite" {{if not .Error}}hidden{{end}}>{{.Error}}</p>
+      </div>
       <button class="btn-primary w-full" type="submit">Send magic link</button>
-      {{if .Error}}<p class="error">{{.Error}}</p>{{end}}
     </form>
   {{end}}
 </div>
+
+<script>
+  const form = document.getElementById('login-form');
+  const email = document.getElementById('email');
+  const error = document.getElementById('email-error');
+
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      if (!email.validity.valid) {
+        event.preventDefault();
+        error.textContent = 'Enter a valid email address.';
+        error.hidden = false;
+        email.setAttribute('aria-invalid', 'true');
+        email.focus();
+        return;
+      }
+      error.hidden = true;
+      email.removeAttribute('aria-invalid');
+    });
+
+    email.addEventListener('input', () => {
+      if (email.validity.valid) {
+        error.hidden = true;
+        email.removeAttribute('aria-invalid');
+      }
+    });
+  }
+</script>
 {{end}}

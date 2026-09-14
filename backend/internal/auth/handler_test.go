@@ -389,3 +389,21 @@ func TestRequest_MissingEmail(t *testing.T) {
 		t.Errorf("expected 400, got %d", resp.StatusCode)
 	}
 }
+
+func TestRequest_RejectsSQLInjectionPayloadAsEmail(t *testing.T) {
+	srv := newTestServer(&mockStore{upsertUser: func(_ context.Context, _ string) (*db.User, error) {
+		panic("should not be called")
+	}})
+	defer srv.Close()
+
+	payload := `{"email":"AND (SELECT 1662 FROM(SELECT COUNT(*),CONCAT('fhychc',((SELECT (ELT(1662=1662,1)))),'bylhxu',FLOOR(RAND(0)*2))x FROM INFORMATION_SCHEMA.PLUGINS GROUP BY x)a)-- -"}`
+	resp, err := http.Post(srv.URL+"/auth/request", "application/json", strings.NewReader(payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("expected 400, got %d", resp.StatusCode)
+	}
+}
