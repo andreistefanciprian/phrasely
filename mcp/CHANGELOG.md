@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.10.0...mcp-v0.11.0) (2026-09-14)
+
+
+### Features
+
+* **mcp:** compare connection headwords together ([1f76cfa](https://github.com/andreistefanciprian/phrasely/commit/1f76cfa022f81f878dfde1241df7313b88c797c6))
+
 ## [0.10.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.9.0...mcp-v0.10.0) (2026-09-09)
 
 
