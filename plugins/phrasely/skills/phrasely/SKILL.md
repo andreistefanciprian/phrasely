@@ -39,7 +39,7 @@ Prepare every candidate according to the `add_phrase` field descriptions:
 - Each headword requires a short `meaning` specific to its sentence. The UI renders this gloss inline. An optional `source_url` belongs to that headword and points to the actual Merriam-Webster dictionary entry; omit that individual URL when uncertain. There is no parallel URL array.
 - `note`: Use one to three concise sentences about contextual usage, nuance, tone, register, collocations, grammar, or a useful established origin. Avoid speculative etymology.
 
-Reuse the same canonical headword set across the first two context choices. Their actual text and contextual meanings may differ. Card 3 may teach a connected expression with a different canonical form.
+Reuse the same canonical headword set across the first two context choices. Their actual text and contextual meanings may differ. Card 3 may teach a connected expression with a different canonical form. When a natural comparison sentence can demonstrate both the original and connected expressions, include both as structured headwords with meanings specific to that sentence.
 
 ## Present choices
 
@@ -50,7 +50,7 @@ Reuse the same canonical headword set across the first two context choices. Thei
 - If interactive UI is unavailable, present all three choices as a numbered list with the same phrase, headwords, and concise note so the user can refer to one naturally.
 - Make choice 3 exactly one compact, save-ready learning connection following the priority and boundaries returned by `explore_phrase`.
 - Use the selected category as choice 3's `label`: `A likely confusable word`, `A meaningful opposite or contrast`, `A nuanced near-synonym`, `A register alternative`, `A common collocation or grammatical construction`, `A word-family link`, `A common learner mistake or meaning boundary`, or `A memorable association`. Never use `One useful connection`, and do not repeat the connection in prose outside the UI.
-- Construct card 3's `phrase`, structured `headwords`, and `note` with the same save-ready rules as the first two cards. Ground its phrase in another realistic context from the user's life, following the same personalization and no-invention rules. Use its note to explain the connection in one or two short sentences. When it introduces a distinct word or expression, use that connected expression for its headwords and source URLs.
+- Construct card 3's `phrase`, structured `headwords`, and `note` with the same save-ready rules as the first two cards. Ground its phrase in another realistic context from the user's life, following the same personalization and no-invention rules. When natural and useful, demonstrate the original and connected expressions together in one sentence and include both in `headwords`; otherwise teach only the connected expression. In either case, use the note to explain the relationship or difference and when to use each expression in one or two short sentences.
 
 Do not render choices after a direct, unambiguous instruction to save an already identified phrase. Save that entry immediately.
 
