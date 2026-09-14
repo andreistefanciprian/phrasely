@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.0...mcp-v0.11.1) (2026-09-14)
+
+
+### Bug Fixes
+
+* **mcp:** omit source URLs from phrase outputs ([fba06d2](https://github.com/andreistefanciprian/phrasely/commit/fba06d2167a3fd58746ea05722e9e26cd4cc5b98))
+
 ## [0.11.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.10.0...mcp-v0.11.0) (2026-09-14)
 
 
