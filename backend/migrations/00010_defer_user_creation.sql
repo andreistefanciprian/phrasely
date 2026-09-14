@@ -16,8 +16,12 @@ ALTER TABLE magic_link_tokens DROP COLUMN user_id;
 -- +goose Down
 -- +goose StatementBegin
 
+-- The old schema cannot represent pending challenges without a user. Discard
+-- unverified challenges on rollback rather than turning them into accounts.
+DELETE FROM magic_link_tokens WHERE used_at IS NULL;
+
 INSERT INTO users (email)
-SELECT DISTINCT email FROM magic_link_tokens
+SELECT DISTINCT email FROM magic_link_tokens WHERE used_at IS NOT NULL
 ON CONFLICT (email) DO NOTHING;
 
 ALTER TABLE magic_link_tokens ADD COLUMN user_id UUID;
