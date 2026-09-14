@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.2](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.1...frontend-v0.18.2) (2026-09-14)
+
+
+### Bug Fixes
+
+* **auth:** validate magic-link email requests ([e9acb9f](https://github.com/andreistefanciprian/phrasely/commit/e9acb9fa65234d2ae705ac7ea3bf0a600d99b9a1))
+
 ## [0.18.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.0...frontend-v0.18.1) (2026-09-14)
 
 
