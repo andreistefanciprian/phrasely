@@ -22,6 +22,9 @@ func TestLoadConfigDefaults(t *testing.T) {
 	if cfg.baseURL != "http://localhost:3000" {
 		t.Errorf("baseURL = %q, want %q", cfg.baseURL, "http://localhost:3000")
 	}
+	if cfg.baseURLSet {
+		t.Error("default BASE_URL must not be treated as explicitly configured")
+	}
 	if cfg.magicLinkTTL != 15*time.Minute {
 		t.Errorf("magicLinkTTL = %v, want %v", cfg.magicLinkTTL, 15*time.Minute)
 	}
@@ -75,6 +78,10 @@ func TestLoadConfigRequiresAbsoluteHTTPBaseURL(t *testing.T) {
 		"://invalid",
 		"ftp://localhost:3000",
 		"https://",
+		"https://user@example.com",
+		"https://example.com/path",
+		"https://example.com?next=home",
+		"https://example.com#fragment",
 	}
 
 	for _, baseURL := range tests {
@@ -85,10 +92,25 @@ func TestLoadConfigRequiresAbsoluteHTTPBaseURL(t *testing.T) {
 			t.Setenv("BASE_URL", baseURL)
 
 			_, err := loadConfig()
-			if err == nil || !strings.Contains(err.Error(), "BASE_URL must be an absolute http(s) URL") {
+			if err == nil || !strings.Contains(err.Error(), "BASE_URL must be an HTTP(S) origin") {
 				t.Fatalf("loadConfig() error = %v, want invalid BASE_URL error", err)
 			}
 		})
+	}
+}
+
+func TestLoadConfigNormalizesExplicitBaseURLOrigin(t *testing.T) {
+	clearConfigEnv(t)
+	t.Setenv("DATABASE_URL", "postgres://localhost/phrasely")
+	t.Setenv("JWT_SECRET", "test-secret")
+	t.Setenv("BASE_URL", "http://localhost:3000/")
+
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.baseURL != "http://localhost:3000" || !cfg.baseURLSet {
+		t.Fatalf("baseURL = %q, baseURLSet = %v", cfg.baseURL, cfg.baseURLSet)
 	}
 }
 
