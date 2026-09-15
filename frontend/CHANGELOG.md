@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.3](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.2...frontend-v0.18.3) (2026-09-15)
+
+
+### Bug Fixes
+
+* **auth:** hash magic-link tokens at rest ([70af3c1](https://github.com/andreistefanciprian/phrasely/commit/70af3c134fe2fd6ce3999d0919c9e1fa90f7a495))
+
 ## [0.18.2](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.1...frontend-v0.18.2) (2026-09-14)
 
 
