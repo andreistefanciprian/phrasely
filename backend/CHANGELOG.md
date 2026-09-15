@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.3](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.2...backend-v0.13.3) (2026-09-15)
+
+
+### Bug Fixes
+
+* **auth:** fail closed for magic-link logging ([d545c9d](https://github.com/andreistefanciprian/phrasely/commit/d545c9d8a73fa167d34f110cf3f6c79f6a11fb80))
+* **auth:** hash magic-link tokens at rest ([70af3c1](https://github.com/andreistefanciprian/phrasely/commit/70af3c134fe2fd6ce3999d0919c9e1fa90f7a495))
+
 ## [0.13.2](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.1...backend-v0.13.2) (2026-09-14)
 
 
