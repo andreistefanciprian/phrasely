@@ -82,6 +82,6 @@ As usage grows or revocation requirements become stricter, we should revisit the
 
 ## Email delivery configuration
 
-When Resend is not configured and `BASE_URL` uses `localhost`, `127.0.0.1`, or `::1`, the magic link is logged to API stdout for local development. Run `docker compose logs api` after submitting your email and click the link directly from the terminal.
+When Resend is not configured and `BASE_URL` is explicitly set to `localhost`, `127.0.0.1`, or `::1`, the magic link is logged to API stdout for local development. Docker Compose sets this explicitly. Run `docker compose logs api` after submitting your email and click the link directly from the terminal.
 
-For a non-loopback `BASE_URL`, missing `RESEND_API_KEY` or `EMAIL_FROM` disables delivery and does not log the token-bearing link. Production deployments must configure both values.
+If `BASE_URL` is omitted or uses a non-loopback origin, missing `RESEND_API_KEY` or `EMAIL_FROM` disables delivery and does not log the token-bearing link. Production deployments must configure all three values.

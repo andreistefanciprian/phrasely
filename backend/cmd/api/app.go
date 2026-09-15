@@ -128,7 +128,7 @@ func newMailer(cfg config) email.Sender {
 	}
 
 	baseURL, err := url.Parse(cfg.baseURL)
-	if err == nil && (baseURL.Hostname() == "localhost" || baseURL.Hostname() == "127.0.0.1" || baseURL.Hostname() == "::1") {
+	if cfg.baseURLSet && err == nil && (baseURL.Hostname() == "localhost" || baseURL.Hostname() == "127.0.0.1" || baseURL.Hostname() == "::1") {
 		slog.Warn("RESEND_API_KEY or EMAIL_FROM not set — magic links logged to stdout for local development")
 		return &email.LogSender{}
 	}

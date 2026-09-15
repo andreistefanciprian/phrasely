@@ -151,7 +151,8 @@ run_all() {
   local raw_token
   raw_token=$(docker compose logs api 2>/dev/null \
     | grep "magic link" | tail -1 \
-    | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' \
+    | grep -oE 'token=[A-Za-z0-9_-]{43}' \
+    | cut -d= -f2 \
     | tail -1)
 
   if [[ -z "$raw_token" ]]; then

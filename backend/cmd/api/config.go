@@ -16,6 +16,7 @@ type config struct {
 	databaseURL string
 	port        string
 	baseURL     string
+	baseURLSet  bool
 	jwtSecret   string
 
 	magicLinkTTL        time.Duration
@@ -39,10 +40,12 @@ type config struct {
 func loadConfig() (config, error) {
 	// BASE_URL is the frontend origin — magic links point here so the browser
 	// lands on the frontend /auth-verify page, not the API's /auth/verify endpoint.
+	configuredBaseURL, baseURLSet := os.LookupEnv("BASE_URL")
 	cfg := config{
 		databaseURL:         os.Getenv("DATABASE_URL"),
 		port:                stringEnv("PORT", "8080"),
 		baseURL:             stringEnv("BASE_URL", "http://localhost:3000"),
+		baseURLSet:          baseURLSet && configuredBaseURL != "",
 		jwtSecret:           os.Getenv("JWT_SECRET"),
 		magicLinkTTL:        durationEnv("MAGIC_LINK_TTL", 15*time.Minute),
 		jwtTTL:              durationEnv("JWT_TTL", 30*24*time.Hour),
@@ -67,9 +70,10 @@ func loadConfig() (config, error) {
 		return config{}, fmt.Errorf("JWT_SECRET is not set")
 	}
 	baseURL, err := url.Parse(cfg.baseURL)
-	if err != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Hostname() == "" {
-		return config{}, fmt.Errorf("BASE_URL must be an absolute http(s) URL")
+	if err != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Host == "" || baseURL.User != nil || (baseURL.Path != "" && baseURL.Path != "/") || baseURL.RawQuery != "" || baseURL.Fragment != "" {
+		return config{}, fmt.Errorf("BASE_URL must be an HTTP(S) origin without credentials, path, query, or fragment")
 	}
+	cfg.baseURL = baseURL.Scheme + "://" + baseURL.Host
 
 	return cfg, nil
 }
