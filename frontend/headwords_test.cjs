@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const read = file => fs.readFileSync(path.join(__dirname,file),'utf8');
-const {format, key} = require('./static/headwords.js');
+const {format, key, sharesCanonical} = require('./static/headwords.js');
 const w = (text, meaning, canonical = text) => ({text, meaning, canonical});
 test('multiple meanings, repetitions, and real parentheses', () => {
   const html = format('Candid (even then), tactful and candid.', [w('candid', 'honest'), w('tactful', 'careful')]);
@@ -31,6 +31,10 @@ test('sentence, text and gloss remain escaped', () => {
 test('grouping compares canonical sets independently of order and sense', () => {
   assert.equal(key([w('ran', 'moved', 'Run'),w('runs', 'operates', 'run'),w('up', 'higher')]), key([w('up', 'awake'),w('running', 'operating', 'run')]));
 });
+test('sibling grouping includes phrases that share any canonical headword', () => {
+  assert.equal(sharesCanonical([w('egregious', 'shocking')], [w('egregious', 'shocking'), w('conspicuous', 'obvious')]), true);
+  assert.equal(sharesCanonical([w('egregious', 'shocking')], [w('reprehensible', 'wrong')]), false);
+});
 test('MCP carries the same renderer for offline inline cards', () => {
   const ui = read('../mcp/ui/phrase-choices.html');
   assert.ok(ui.includes(read('static/headwords.js')));
@@ -47,7 +51,7 @@ function pageContext(name) {
   function element() { return {innerHTML:'',textContent:'',value:'',style:{},dataset:{},attributes:{},children:[],events:{},currentTime:0,classList:{toggle(){},add(){},remove(){}},addEventListener(event, fn){this.events[event]=fn},appendChild(el){this.children.push(el)},setAttribute(name,value){this.attributes[name]=value},removeAttribute(name){delete this.attributes[name];if(name==='src')this.src=''},querySelector(){return this.label||(this.label=element())},closest(){return null},pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()},getContext(){return {measureText(text){return {width:text.length*8}}}}}; }
   const listenButtons = [element(), element()];
   const document = {activeElement:null,events:{},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},createElement:element,addEventListener(event,fn){this.events[event]=fn},querySelectorAll(selector){return selector==='.listen-button'?listenButtons:[]},querySelector(){return element()}};
-  const context=vm.createContext({document,console,URL,URLSearchParams,setTimeout,clearTimeout,PhraselyHeadwords:{format,key},location:{search:'',origin:'http://localhost'},history:{pushState(){}},localStorage:{getItem(){return null},setItem(){}},window:{innerWidth:1000,innerHeight:800,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>[]})});
+  const context=vm.createContext({document,console,URL,URLSearchParams,setTimeout,clearTimeout,PhraselyHeadwords:{format,key,sharesCanonical},location:{search:'',origin:'http://localhost'},history:{pushState(){}},localStorage:{getItem(){return null},setItem(){}},window:{innerWidth:1000,innerHeight:800,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>[]})});
   const source=read(`templates/${name}.html`).replace('{{.PhrasesJSON}}',JSON.stringify([sample]));
   for(const match of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(match[1],context);
   return {context,elements,document,listenButtons};

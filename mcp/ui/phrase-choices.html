@@ -252,6 +252,10 @@
   function key(words) {
     return [...new Set((words || []).map(w => w.canonical.trim().toLowerCase()))].sort().join(' · ');
   }
+  function sharesCanonical(left, right) {
+    const canonicals = new Set((left || []).map(w => w.canonical.trim().toLowerCase()));
+    return (right || []).some(w => canonicals.has(w.canonical.trim().toLowerCase()));
+  }
   function format(phrase, words) {
     const matches = [];
     (words || []).forEach((w, index) => {
@@ -281,7 +285,7 @@
     (words || []).forEach((w, i) => { if (!seen.has(i)) result += ' <span class="def">(' + escape(w.text) + ': ' + escape(w.meaning) + ')</span>'; });
     return result;
   }
-  root.PhraselyHeadwords = {format, key};
+  root.PhraselyHeadwords = {format, key, sharesCanonical};
   if (typeof module !== 'undefined') module.exports = root.PhraselyHeadwords;
 })(globalThis);
 
