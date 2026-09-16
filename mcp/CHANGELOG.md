@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.1...mcp-v0.11.2) (2026-09-16)
+
+
+### Bug Fixes
+
+* **frontend:** group phrases by shared headword ([d1db09d](https://github.com/andreistefanciprian/phrasely/commit/d1db09dc1a7e66e3b99622610b19cc8edc1c7571))
+
 ## [0.11.1](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.0...mcp-v0.11.1) (2026-09-14)
 
 
