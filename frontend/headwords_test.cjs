@@ -46,13 +46,15 @@ test('MCP carries the same renderer for offline inline cards', () => {
 
 const vm = require('node:vm');
 const sample = {id:'sample',phrase:'She stood up to scrutiny (even then).',headwords:[w('stood up to scrutiny','remained convincing','stand up to scrutiny')],note:'Usage note'};
-function pageContext(name) {
+function pageContext(name, options = {}) {
+  const phrases = options.phrases || [sample];
+  const fetchItems = options.fetchItems || [];
   const elements = new Map();
   function element() { return {innerHTML:'',textContent:'',value:'',style:{},dataset:{},attributes:{},children:[],events:{},currentTime:0,classList:{toggle(){},add(){},remove(){}},addEventListener(event, fn){this.events[event]=fn},appendChild(el){this.children.push(el)},setAttribute(name,value){this.attributes[name]=value},removeAttribute(name){delete this.attributes[name];if(name==='src')this.src=''},querySelector(){return this.label||(this.label=element())},closest(){return null},pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()},getContext(){return {measureText(text){return {width:text.length*8}}}}}; }
   const listenButtons = [element(), element()];
   const document = {activeElement:null,events:{},getElementById(id){if(!elements.has(id))elements.set(id,element());return elements.get(id)},createElement:element,addEventListener(event,fn){this.events[event]=fn},querySelectorAll(selector){return selector==='.listen-button'?listenButtons:[]},querySelector(){return element()}};
-  const context=vm.createContext({document,console,URL,URLSearchParams,setTimeout,clearTimeout,PhraselyHeadwords:{format,key,sharesCanonical},location:{search:'',origin:'http://localhost'},history:{pushState(){}},localStorage:{getItem(){return null},setItem(){}},window:{innerWidth:1000,innerHeight:800,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>[]})});
-  const source=read(`templates/${name}.html`).replace('{{.PhrasesJSON}}',JSON.stringify([sample]));
+  const context=vm.createContext({document,console,URL,URLSearchParams,setTimeout,clearTimeout,PhraselyHeadwords:{format,key,sharesCanonical},location:{search:'',origin:'http://localhost'},history:{pushState(){}},localStorage:{getItem(){return null},setItem(){}},window:{innerWidth:1000,innerHeight:800,addEventListener(){}},fetch:async()=>({ok:true,json:async()=>fetchItems})});
+  const source=read(`templates/${name}.html`).replace('{{.PhrasesJSON}}',JSON.stringify(phrases));
   for(const match of source.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(match[1],context);
   return {context,elements,document,listenButtons};
 }
@@ -62,6 +64,17 @@ test('Bubble and Shuffle execute with structured collection data',()=>{
   const shuffle=pageContext('shuffle');
   assert.ok(shuffle.elements.get('phrase').innerHTML.includes('(remained convincing)'));
   assert.equal(shuffle.elements.get('keyword').children[0].textContent,'stand up to scrutiny');
+});
+test('Shuffle groups partial canonical overlaps and excludes them from related results',async()=>{
+  const current = {id:'current',phrase:'Egregious and conspicuous.',headwords:[w('Egregious','shocking','egregious'),w('conspicuous','obvious','conspicuous')],note:''};
+  const sibling = {id:'sibling',phrase:'An egregious mistake.',headwords:[w('egregious','shocking','egregious')],note:''};
+  const unrelated = {id:'unrelated',phrase:'A reprehensible act.',headwords:[w('reprehensible','wrong','reprehensible')],note:''};
+  const page=pageContext('shuffle',{phrases:[current,sibling],fetchItems:[sibling,unrelated]});
+
+  assert.ok(page.elements.get('siblings').innerHTML.includes('data-phrase-id="sibling"'));
+  await vm.runInContext('fetchRelated("current", phrases[0].headwords)',page.context);
+  assert.ok(!page.elements.get('related').innerHTML.includes('data-phrase-id="sibling"'));
+  assert.ok(page.elements.get('related').innerHTML.includes('data-phrase-id="unrelated"'));
 });
 test('Shuffle Listen controls playback without shuffling and resets on phrase change',async()=>{
   const page=pageContext('shuffle');
