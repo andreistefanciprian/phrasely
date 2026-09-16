@@ -262,13 +262,13 @@
     noteEl.textContent = item.note;
 
     const label = PhraselyHeadwords.key(headwords);
-    const siblings = phrases.filter(p => PhraselyHeadwords.key(p.headwords) === label && p.id !== item.id);
+    const siblings = phrases.filter(p => PhraselyHeadwords.sharesCanonical(p.headwords, headwords) && p.id !== item.id);
     siblingsEl.innerHTML = siblings.length > 0
       ? `<div class="siblings-label">Also with this headword</div>` +
         siblings.map(s => `<a class="sibling-phrase" href="/shuffle?id=${escapeHtml(s.id)}" data-phrase-id="${escapeHtml(s.id)}">${format(s)}</a>`).join('')
       : '';
 
-    fetchRelated(item.id, label);
+    fetchRelated(item.id, headwords);
 
     const views = JSON.parse(localStorage.getItem('pf_views') || '{}');
     views[label] = (views[label] || 0) + 1;
@@ -282,7 +282,7 @@
     show(item);
   }
 
-  async function fetchRelated(phraseId, siblingLabel) {
+  async function fetchRelated(phraseId, headwords) {
     const relatedEl = document.getElementById('related');
     const request = ++relatedRequest;
     relatedEl.innerHTML = '';
@@ -293,7 +293,7 @@
       const items = await res.json();
       if (request !== relatedRequest) return;
       if (!items || items.length === 0) return;
-      const filtered = items.filter(p => PhraselyHeadwords.key(p.headwords) !== siblingLabel);
+      const filtered = items.filter(p => !PhraselyHeadwords.sharesCanonical(p.headwords, headwords));
       if (filtered.length === 0) return;
       relatedEl.innerHTML =
         `<div class="related-label">You may also like</div>` +
