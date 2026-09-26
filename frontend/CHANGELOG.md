@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.4](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.3...frontend-v0.18.4) (2026-09-26)
+
+
+### Bug Fixes
+
+* **frontend:** group phrases by shared headword ([d1db09d](https://github.com/andreistefanciprian/phrasely/commit/d1db09dc1a7e66e3b99622610b19cc8edc1c7571))
+
 ## [0.18.3](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.2...frontend-v0.18.3) (2026-09-15)
 
 
