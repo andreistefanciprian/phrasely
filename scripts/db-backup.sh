@@ -5,7 +5,7 @@ umask 077
 ulimit -c 0
 
 usage() {
-  echo 'Usage: ENV_FILE=.env.backup ./script.sh {check|backup}'
+  echo 'Usage: ENV_FILE=.env.backup ./scripts/db-backup.sh {check|backup}'
 }
 
 fail() {
