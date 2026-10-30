@@ -1,37 +1,38 @@
 # Public R2 audio
 
-Public `phrasely-public-audio` bucket for landing-page phrase audio, served on
-`assets.getphrasely.com` through the Cloudflare cache. It holds editorial
-content only, never user data. The full design is in
-[`docs/landing-page-audio.md`](../../../../docs/landing-page-audio.md).
+Creates the public `phrasely-public-audio` bucket, served on
+`assets.getphrasely.com` through the Cloudflare cache. It holds audio for the
+fixed example phrases on the landing page, never user data. The full design is
+in [`docs/landing-page-audio.md`](../../../../docs/landing-page-audio.md).
 
 ```sh
 make plan TF_TARGET=cloudflare/r2-public-audio
 ```
 
-## Resources
+## What it creates
 
-- `cloudflare_r2_bucket.landing_audio` (Standard storage, APAC location hint)
-- `cloudflare_r2_custom_domain.landing_audio`: the public hostname
-- `cloudflare_r2_managed_domain.landing_audio`: `r2.dev` **disabled**, so the
-  custom domain is the only public route
-- `cloudflare_ruleset.landing_audio_cache`: long edge TTL, scoped to the public
-  hostname only (never a site-wide Cache Everything rule)
+- `cloudflare_r2_bucket.landing_audio`: Standard storage, APAC location hint
+- `cloudflare_r2_custom_domain.landing_audio`: serves the bucket on
+  `assets.getphrasely.com`
+- `cloudflare_r2_managed_domain.landing_audio`: keeps the default `r2.dev` URL
+  **disabled**, so the custom domain is the only public way in
+- `cloudflare_ruleset.landing_audio_cache`: caches files at the edge for a long
+  time, on `assets.getphrasely.com` only (never the whole site)
 
-No CORS: plain `<audio>` playback does not need it.
+No CORS: a plain `<audio>` element does not need it.
 
 ## Configuration
 
-Add `TF_VAR_cloudflare_zone_id` to `.env`. Bucket name, hostname and edge TTL
-have defaults (see `variables.tf`, or copy `terraform.tfvars.example`).
+Needs `TF_VAR_cloudflare_zone_id` (the `getphrasely.com` zone) in `.env`.
+Bucket name, hostname and cache time have defaults in `variables.tf`.
 
-Terraform token: `Workers R2 Storage > Edit` on the account and
+The Terraform API token needs `Workers R2 Storage > Edit` on the account and
 `Cache Settings > Edit` on the `getphrasely.com` zone.
 
 ## Not managed here
 
-The MP3s are uploaded by `scripts/publish-landing-audio.sh` with its own R2 token
-scoped to this bucket. That script sets the browser cache headers on each object:
+The MP3 files are uploaded by `scripts/publish-landing-audio.sh`, using its own
+R2 token for this bucket only. That script also sets each file's headers:
 
 ```text
 Content-Type: audio/mpeg
@@ -42,6 +43,6 @@ Cache-Control: public, max-age=31536000, immutable
 
 | Output | Used by |
 | --- | --- |
-| `r2_bucket_name` | Publisher script |
-| `r2_s3_endpoint` | Publisher script |
+| `r2_bucket_name` | Upload script |
+| `r2_s3_endpoint` | Upload script |
 | `public_audio_base_url` | Frontend `AUDIO_PUBLIC_BASE_URL` |
