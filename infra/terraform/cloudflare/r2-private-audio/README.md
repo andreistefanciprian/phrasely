@@ -1,27 +1,28 @@
 # Private R2 audio
 
-Private `phrasely-audio` bucket: the cache of generated Shuffle Listen audio.
-Only the API reads and writes it, through the R2 S3 API.
+Creates the private `phrasely-audio` bucket. When a signed-in user presses
+Listen on the Shuffle page, the API generates the phrase audio once (ElevenLabs)
+and caches it here. Only the API can read or write it.
 
 ```sh
 make plan TF_TARGET=cloudflare/r2-private-audio
 ```
 
-## Resources
+## What it creates
 
-- `cloudflare_r2_bucket.phrase_audio` (Standard storage, APAC location hint)
+- `cloudflare_r2_bucket.phrase_audio`: Standard storage, APAC location hint
 
-No public `r2.dev` URL, custom domain, CORS or lifecycle policy. **Never enable
-public access**, in Terraform or the Cloudflare dashboard.
+Nothing else: no public URL, custom domain, CORS or lifecycle rules. **Never
+make this bucket public**, in Terraform or the Cloudflare dashboard.
 
 ## Permissions
 
-Terraform token: `Workers R2 Storage > Edit` on the account.
+The Terraform API token needs `Workers R2 Storage > Edit` on the account.
 
-## Runtime credentials
+## Connecting the API
 
-After applying, create a separate R2 API token with Object Read & Write scoped
-to this bucket only, and set these on the Railway API service:
+After applying, create a separate R2 API token with Object Read & Write on this
+bucket only, and set these on the Railway API service:
 
 | Railway variable | Value |
 | --- | --- |
@@ -30,5 +31,4 @@ to this bucket only, and set these on the Railway API service:
 | `R2_ACCESS_KEY_ID` | From the R2 API token |
 | `R2_SECRET_ACCESS_KEY` | From the R2 API token |
 
-Never put the runtime keys in Terraform variables, state, outputs or committed
-files.
+Never put these keys in Terraform variables, state, outputs or committed files.

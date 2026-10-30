@@ -1,13 +1,21 @@
 # Terraform infrastructure
 
-Terraform runs through Docker Compose, so no local Terraform installation is
-needed. Folders are grouped by provider, and each leaf folder is an independent
-Terraform root with its own README, provider lock file and state.
+Infrastructure that lives outside Railway is defined here with Terraform. Today
+that is two [Cloudflare R2](https://developers.cloudflare.com/r2/) buckets
+(S3-compatible file storage) holding phrase audio. They are kept apart on
+purpose: public landing-page audio can never expose a user's private audio.
 
-| Root | Manages |
+| Folder | What it creates |
 | --- | --- |
-| [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private R2 bucket for Shuffle Listen audio |
-| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public R2 bucket for landing-page audio on `assets.getphrasely.com` |
+| [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
+| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
+
+Each folder is managed on its own, with its own state, provider lock file and
+README. Folders are grouped by provider (`cloudflare/`).
+
+## Requirements
+
+Only Docker. Terraform runs in a container, so it does not need to be installed.
 
 ## Setup
 
@@ -16,37 +24,33 @@ cd infra/terraform
 cp .env.example .env
 ```
 
-Replace the placeholders in `.env`. The Cloudflare API token manages
-infrastructure only; it is never an R2 runtime credential. Each root's README
+Fill in `.env` with the Cloudflare account ID, zone ID and an API token. This
+token only creates infrastructure; the app never uses it. Each folder's README
 lists the token permissions it needs.
-
-The `.env` file, Terraform state, plans and `.terraform/` directories are
-ignored by Git.
 
 ## Commands
 
-Run from `infra/terraform/`. `TF_TARGET` is required, so nothing runs against a
-root by default:
+Run from `infra/terraform/`, always naming the folder with `TF_TARGET`:
 
 ```sh
-make init   TF_TARGET=cloudflare/r2-private-audio
-make check  TF_TARGET=cloudflare/r2-private-audio
-make plan   TF_TARGET=cloudflare/r2-private-audio
-make apply  TF_TARGET=cloudflare/r2-private-audio
-make output TF_TARGET=cloudflare/r2-private-audio
+make init   TF_TARGET=cloudflare/r2-private-audio  # download the provider
+make check  TF_TARGET=cloudflare/r2-private-audio  # format check and validate
+make plan   TF_TARGET=cloudflare/r2-private-audio  # preview changes, save the plan
+make apply  TF_TARGET=cloudflare/r2-private-audio  # apply the saved plan
+make output TF_TARGET=cloudflare/r2-private-audio  # print outputs
 ```
 
-`make plan` saves the plan inside the root (for example
-`r2-private-audio.tfplan`), and `make apply` applies exactly that plan without
-asking again. Review the full plan output before applying.
+`make apply` applies the saved plan without asking again, so read the whole
+`make plan` output first. Leaving out `TF_TARGET` stops with an error rather
+than guessing a folder.
 
 ## State
 
-State is local, in each root's `terraform.tfstate`. Back those files up: losing
-one makes Terraform lose track of what it manages. A remote backend can be added
-later without changing the Docker workflow.
+Terraform state is stored locally in each folder's `terraform.tfstate`, which
+Git ignores (as are `.env`, plan files and `.terraform/`). Back these files up:
+losing one means Terraform no longer knows about the resources it created.
 
-## Adding a root
+## Adding a folder
 
-Create a folder under its provider (for example `cloudflare/<name>/`), add a
-short README, and add the path to `TF_TARGETS` in the `Makefile`.
+Create it under its provider (for example `cloudflare/<name>/`), add a short
+README, and add the path to `TF_TARGETS` in the `Makefile`.

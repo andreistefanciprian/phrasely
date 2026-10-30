@@ -3,10 +3,11 @@
 This document describes the proposed architecture for adding a **Listen** button
 to the phrases sourced from `frontend/home_shuffle_phrases.json`.
 
-This is a plan, not an implemented Terraform root. The existing
-`infra/terraform/cloudflare/r2-private-audio/` root and its private `phrasely-audio` bucket must remain private.
-The Terraform-only scope is documented separately in
-[`infra/terraform/cloudflare/r2-public-audio/README.md`](../infra/terraform/cloudflare/r2-public-audio/README.md).
+The public bucket's Terraform lives in
+[`infra/terraform/cloudflare/r2-public-audio/`](../infra/terraform/cloudflare/r2-public-audio/README.md).
+The private `phrasely-audio` bucket in
+[`infra/terraform/cloudflare/r2-private-audio/`](../infra/terraform/cloudflare/r2-private-audio/README.md)
+must remain private.
 
 ## Decision
 
