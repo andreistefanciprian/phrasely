@@ -1,7 +1,7 @@
 services:
   terraform:
     image: hashicorp/terraform:1.16.2
-    working_dir: /workspace/${TF_TARGET:-cloudflare}
+    working_dir: /workspace/${TF_TARGET:?Set TF_TARGET, e.g. cloudflare/r2-private-audio}
     volumes:
       - .:/workspace
     environment:

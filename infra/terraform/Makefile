@@ -1,6 +1,10 @@
-TF_TARGET ?= cloudflare
-TF_PLAN_FILE ?= $(TF_TARGET).tfplan
+TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio
+TF_PLAN_FILE ?= $(notdir $(TF_TARGET)).tfplan
 TF := TF_TARGET=$(TF_TARGET) docker compose run --rm terraform
+
+ifeq ($(filter $(TF_TARGET),$(TF_TARGETS)),)
+$(error Set TF_TARGET to one of: $(TF_TARGETS))
+endif
 
 .PHONY: init fmt validate check plan apply output
 

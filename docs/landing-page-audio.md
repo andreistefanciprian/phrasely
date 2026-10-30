@@ -4,9 +4,9 @@ This document describes the proposed architecture for adding a **Listen** button
 to the phrases sourced from `frontend/home_shuffle_phrases.json`.
 
 This is a plan, not an implemented Terraform root. The existing
-`cloudflare/` root and its private `phrasely-audio` bucket must remain private.
+`infra/terraform/cloudflare/r2-private-audio/` root and its private `phrasely-audio` bucket must remain private.
 The Terraform-only scope is documented separately in
-[`infra/terraform/landing-audio/README.md`](../infra/terraform/landing-audio/README.md).
+[`infra/terraform/cloudflare/r2-public-audio/README.md`](../infra/terraform/cloudflare/r2-public-audio/README.md).
 
 ## Decision
 
@@ -55,7 +55,7 @@ and browser interaction into one change.
 Scope: provision the empty public delivery path without generating audio or
 changing the landing page.
 
-- [ ] Implement the dedicated `infra/terraform/landing-audio/` Terraform root,
+- [ ] Implement the dedicated `infra/terraform/cloudflare/r2-public-audio/` Terraform root,
   keeping the existing private-bucket root and its state unchanged.
 - [ ] Create the `phrasely-public-audio` R2 bucket.
 - [ ] Connect `assets.getphrasely.com` as its public custom domain.
