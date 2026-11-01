@@ -2,12 +2,113 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
+
+func TestSamplePhraseOutputDefaultsToCompactMappings(t *testing.T) {
+	phrases := []PhraseSummary{{
+		Phrase: "The proposal stood up to scrutiny but fell short of expectations.",
+		Headwords: []SummaryHeadword{
+			{Text: "stood up to scrutiny", Canonical: "stand up to scrutiny", Meaning: "remained convincing under examination"},
+			{Text: "fell short of expectations", Canonical: "fall short of expectations", Meaning: "did not meet the hoped-for standard"},
+		},
+	}}
+
+	compact := SamplePhrasesOutput{Phrases: samplePhraseOutput(phrases, false)}
+	if len(compact.Phrases) != 1 || len(compact.Phrases[0].Expressions) != 2 {
+		t.Fatalf("compact output lost phrase or multi-headword mappings: %#v", compact)
+	}
+	if compact.Phrases[0].Example != "" {
+		t.Fatalf("compact output included saved example: %#v", compact)
+	}
+	if got := compact.Phrases[0].Expressions[1]; got.Expression != "fell short of expectations" || got.Meaning != "did not meet the hoped-for standard" {
+		t.Fatalf("compact output lost expression-to-meaning mapping: %#v", got)
+	}
+
+	encoded, err := json.Marshal(compact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, unwanted := range []string{phrases[0].Phrase, `"canonical"`, "stand up to scrutiny", `"total"`, `"id"`} {
+		if strings.Contains(string(encoded), unwanted) {
+			t.Errorf("compact payload contains %q: %s", unwanted, encoded)
+		}
+	}
+}
+
+func TestSamplePhraseOutputCanIncludeExamples(t *testing.T) {
+	phrases := []PhraseSummary{{
+		Phrase:    "The proposal stood up to scrutiny.",
+		Headwords: []SummaryHeadword{{Text: "stood up to scrutiny", Canonical: "stand up to scrutiny", Meaning: "remained convincing"}},
+	}}
+
+	compact := SamplePhrasesOutput{Phrases: samplePhraseOutput(phrases, false)}
+	rich := SamplePhrasesOutput{Phrases: samplePhraseOutput(phrases, true)}
+	if rich.Phrases[0].Example != phrases[0].Phrase {
+		t.Fatalf("with_examples output omitted saved example: %#v", rich)
+	}
+
+	compactJSON, err := json.Marshal(compact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	richJSON, err := json.Marshal(rich)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(richJSON) <= len(compactJSON) {
+		t.Fatalf("representative payload sizes: compact=%d bytes, with_examples=%d bytes", len(compactJSON), len(richJSON))
+	}
+	t.Logf("representative payload sizes: compact=%d bytes, with_examples=%d bytes", len(compactJSON), len(richJSON))
+}
+
+func TestSamplePhrasesRejectsUnknownFormat(t *testing.T) {
+	_, _, err := samplePhrasesHandler(nil)(context.Background(), nil, SamplePhrasesInput{Format: "verbose"})
+	if err == nil || !strings.Contains(err.Error(), "compact or with_examples") {
+		t.Fatalf("unknown format error = %v", err)
+	}
+}
+
+func TestSamplePhrasesHandlerFormatWiring(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.Header.Get("Authorization"); got != "Bearer test-token" {
+			t.Errorf("Authorization = %q, want Bearer test-token", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{
+			"phrase":"The proposal stood up to scrutiny.",
+			"headwords":[{"text":"stood up to scrutiny","canonical":"stand up to scrutiny","meaning":"remained convincing"}]
+		}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: http.Header{
+		"Authorization": []string{"Bearer test-token"},
+	}}}
+	handler := samplePhrasesHandler(newAPIClient(server.URL))
+
+	_, compact, err := handler(context.Background(), req, SamplePhrasesInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := compact.Phrases[0].Example; got != "" {
+		t.Fatalf("default format example = %q, want omitted", got)
+	}
+
+	_, rich, err := handler(context.Background(), req, SamplePhrasesInput{Format: "with_examples"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := rich.Phrases[0].Example; got != "The proposal stood up to scrutiny." {
+		t.Fatalf("with_examples example = %q, want saved sentence", got)
+	}
+}
 
 func TestServerInstructionsPrioritizeSaveIntent(t *testing.T) {
 	firstWindow := serverInstructions

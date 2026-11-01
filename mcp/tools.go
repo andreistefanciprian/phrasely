@@ -79,7 +79,7 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 		Meta:        oauthToolMeta(),
 		Name:        "sample_phrases",
 		Title:       "Sample Phrasely phrases",
-		Description: "Randomly select phrases from the user's Phrasely collection for review, quizzes, or speaking practice. Do not use when the user wants a complete or recent list.",
+		Description: "Randomly select expressions from the user's Phrasely collection. The default compact format returns each expression with its contextual meaning, making it suitable for naturally reinforcing saved vocabulary throughout a conversation. Set format to with_examples for review, quizzes, or speaking practice that benefits from the saved example sentences. Do not use when the user wants a complete or recent list.",
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    true,
 			DestructiveHint: pFalse,
@@ -310,13 +310,28 @@ func phraseChoicesFallback(choices []PhraseChoice) string {
 
 // SamplePhrasesInput is the input schema for the sample_phrases tool.
 type SamplePhrasesInput struct {
-	Count int `json:"count,omitempty" jsonschema:"number of phrases to sample (default 1, max 10)"`
+	Count  int    `json:"count,omitempty" jsonschema:"number of phrases to sample (default 1, max 10)"`
+	Format string `json:"format,omitempty" jsonschema:"output format: compact (default) returns expressions and contextual meanings without saved example sentences; with_examples also includes each saved example sentence"`
+}
+
+// SampledPhrase groups the expressions that were saved together. Example is
+// populated only when the caller explicitly requests the with_examples format.
+type SampledPhrase struct {
+	Example     string              `json:"example,omitempty"`
+	Expressions []SampledExpression `json:"expressions"`
+}
+
+// SampledExpression is the compact expression-to-meaning mapping returned to
+// the model. Storage metadata and canonical grouping forms are intentionally
+// excluded from sampling responses.
+type SampledExpression struct {
+	Expression string `json:"expression"`
+	Meaning    string `json:"meaning"`
 }
 
 // SamplePhrasesOutput is the output schema for the sample_phrases tool.
 type SamplePhrasesOutput struct {
-	Total   int             `json:"total"`
-	Phrases []PhraseSummary `json:"phrases"`
+	Phrases []SampledPhrase `json:"phrases"`
 }
 
 func samplePhrasesHandler(api *apiClient) mcp.ToolHandlerFor[SamplePhrasesInput, SamplePhrasesOutput] {
@@ -329,6 +344,9 @@ func samplePhrasesHandler(api *apiClient) mcp.ToolHandlerFor[SamplePhrasesInput,
 		if count > 10 {
 			count = 10
 		}
+		if in.Format != "" && in.Format != "compact" && in.Format != "with_examples" {
+			return nil, SamplePhrasesOutput{}, fmt.Errorf("format must be compact or with_examples")
+		}
 		slog.Debug("tool: sample_phrases", "count", count)
 		phrases, err := api.GetRandomPhrases(jwt, count)
 		if err != nil {
@@ -338,8 +356,28 @@ func samplePhrasesHandler(api *apiClient) mcp.ToolHandlerFor[SamplePhrasesInput,
 			return nil, SamplePhrasesOutput{}, err
 		}
 		slog.Debug("tool: sample_phrases returned", "count", len(phrases))
-		return nil, SamplePhrasesOutput{Total: len(phrases), Phrases: phrases}, nil
+		return nil, SamplePhrasesOutput{Phrases: samplePhraseOutput(phrases, in.Format == "with_examples")}, nil
 	}
+}
+
+func samplePhraseOutput(phrases []PhraseSummary, includeExamples bool) []SampledPhrase {
+	result := make([]SampledPhrase, 0, len(phrases))
+	for _, phrase := range phrases {
+		sampled := SampledPhrase{
+			Expressions: make([]SampledExpression, 0, len(phrase.Headwords)),
+		}
+		if includeExamples {
+			sampled.Example = phrase.Phrase
+		}
+		for _, headword := range phrase.Headwords {
+			sampled.Expressions = append(sampled.Expressions, SampledExpression{
+				Expression: headword.Text,
+				Meaning:    headword.Meaning,
+			})
+		}
+		result = append(result, sampled)
+	}
+	return result
 }
 
 // ListPhrasesInput is the input schema for the list_phrases tool.
