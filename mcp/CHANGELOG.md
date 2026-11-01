@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.2...mcp-v0.12.0) (2026-11-01)
+
+
+### Features
+
+* **mcp:** default phrase samples to compact output ([c553ebc](https://github.com/andreistefanciprian/phrasely/commit/c553ebc9609d037f87043b8266d1aac7f2643fd1))
+
 ## [0.11.2](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.1...mcp-v0.11.2) (2026-09-16)
 
 
