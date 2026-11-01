@@ -24,7 +24,7 @@ Phrasely is a private, personal vocabulary companion for understanding, explorin
 
 Tools:
 - list_phrases — list the user's Phrasely phrases, newest first, optionally filtered by matching headword text.
-- sample_phrases — randomly select phrases for review, quizzes, or speaking practice.
+- sample_phrases — randomly select compact expression-to-meaning mappings for conversational reinforcement, with saved examples available on request.
 - explore_phrase — return Phrasely's learning instructions for understanding a word or expression and generating memorable contexts; it does not persist data.
 - render_phrase_choices — display an original-or-personal context, a distinct personal context, and a personal learning connection as three saveable cards; it does not persist data.
 - add_phrase — persist one finished phrase entry to Phrasely.
