@@ -1,6 +1,11 @@
-TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio
+TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio google/foundation
 TF_PLAN_FILE ?= $(notdir $(TF_TARGET)).tfplan
 TF := TF_TARGET=$(TF_TARGET) docker compose run --rm terraform
+TF_INIT_ARGS :=
+
+ifeq ($(TF_TARGET),google/foundation)
+TF_INIT_ARGS := -backend-config=backend.hcl
+endif
 
 ifeq ($(filter $(TF_TARGET),$(TF_TARGETS)),)
 $(error Set TF_TARGET to one of: $(TF_TARGETS))
@@ -9,7 +14,7 @@ endif
 .PHONY: init fmt validate check plan apply output
 
 init:
-	$(TF) init
+	$(TF) init $(TF_INIT_ARGS)
 
 fmt:
 	$(TF) fmt -check

@@ -7,15 +7,19 @@ purpose: public landing-page audio can never expose a user's private audio.
 
 | Folder | What it creates |
 | --- | --- |
+| [`google/`](google/README.md) | Terraform setup for an existing Google Cloud project |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
 
-Each folder is managed on its own, with its own state, provider lock file and
-README. Folders are grouped by provider (`cloudflare/`).
+Each Terraform root is managed on its own, with its own state, provider lock
+file and README. Folders are grouped by provider. Start with `google/README.md`
+for the Google Cloud setup and deployment order.
 
 ## Requirements
 
-Only Docker. Terraform runs in a container, so it does not need to be installed.
+Terraform runs in Docker, so it does not need to be installed locally. Google
+Cloud targets also require the Google Cloud CLI. See each provider README for
+its setup requirements.
 
 ## Setup
 
@@ -46,9 +50,12 @@ than guessing a folder.
 
 ## State
 
-Terraform state is stored locally in each folder's `terraform.tfstate`, which
-Git ignores (as are `.env`, plan files and `.terraform/`). Back these files up:
-losing one means Terraform no longer knows about the resources it created.
+Each Terraform directory has its own state. The Cloudflare targets currently
+store state locally. The Google Cloud foundation stores state in the Google
+Cloud Storage bucket configured in its `backend.hcl` file.
+
+Git ignores local state, `.env`, plan files, `.terraform/`, `backend.hcl`, and
+`terraform.tfvars`. Never commit these files.
 
 ## Adding a folder
 
