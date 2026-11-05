@@ -3,6 +3,11 @@
 This directory contains the Terraform code for Phrasely on Google Cloud.
 Each subdirectory manages one part of the infrastructure and has its own README.
 
+| Folder | What it creates |
+| --- | --- |
+| [`foundation/`](foundation/README.md) | Organization folders and Google Cloud projects |
+| [`artifact-registry/`](artifact-registry/README.md) | Docker repository and GitHub Actions Workload Identity Federation |
+
 Terraform runs in Docker, so a local Terraform installation is not required.
 Run the commands below from `infra/terraform`. Use `TF_TARGET` to choose which
 directory Terraform should run in.
