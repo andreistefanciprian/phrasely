@@ -1,0 +1,19 @@
+organization_id     = "123456789012"
+provider_project_id = "your-existing-project-id"
+region              = "australia-southeast1"
+
+folders = {
+  production = {
+    display_name = "Production"
+  }
+}
+
+projects = {
+  production = {
+    project_id      = "your-existing-project-id"
+    name            = "Phrasely Production"
+    folder_key      = "production"
+    billing_account = "000000-000000-000000"
+    import_existing = true
+  }
+}
