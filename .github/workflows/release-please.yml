@@ -9,10 +9,26 @@ permissions:
   pull-requests: write
 
 jobs:
-  release-please:
+  release_please:
     runs-on: ubuntu-latest
+    outputs:
+      mcp_release_created: ${{ steps.release.outputs['mcp--release_created'] }}
+      mcp_sha: ${{ steps.release.outputs['mcp--sha'] }}
+      mcp_version: ${{ steps.release.outputs['mcp--version'] }}
     steps:
-      - uses: googleapis/release-please-action@v4
+      - id: release
+        uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  publish_mcp_image:
+    needs: release_please
+    if: ${{ needs.release_please.outputs.mcp_release_created == 'true' }}
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-mcp-image.yml
+    with:
+      ref: ${{ needs.release_please.outputs.mcp_sha }}
+      version: ${{ needs.release_please.outputs.mcp_version }}
