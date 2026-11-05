@@ -8,6 +8,7 @@ purpose: public landing-page audio can never expose a user's private audio.
 | Folder | What it creates |
 | --- | --- |
 | [`google/`](google/README.md) | Terraform setup for an existing Google Cloud project |
+| [`google/artifact-registry/`](google/artifact-registry/README.md) | Docker registry and GitHub Actions keyless authentication |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
 

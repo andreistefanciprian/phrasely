@@ -1,0 +1,8 @@
+project_id = "your-google-cloud-project-id"
+region     = "your-google-cloud-region"
+
+# Get the immutable numeric IDs from the GitHub repository API.
+github_repository          = "your-github-owner/your-github-repository"
+github_repository_id       = "your-github-repository-id"
+github_repository_owner_id = "your-github-owner-id"
+github_ref                 = "refs/heads/main"
