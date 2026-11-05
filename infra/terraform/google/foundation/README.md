@@ -26,7 +26,7 @@ You must already have:
 
 - A Google Cloud organization
 - The Phrasely Production project
-- Billing enabled for the production project
+- An existing, active billing account linked to the production project
 - The Terraform state bucket created by `setup.sh`
 
 ## Configure the foundation

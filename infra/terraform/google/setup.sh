@@ -62,6 +62,7 @@ gcloud config set compute/region "$GCP_REGION"
 
 # Enable only the APIs Terraform needs to start managing the project.
 gcloud services enable \
+  cloudbilling.googleapis.com \
   cloudresourcemanager.googleapis.com \
   serviceusage.googleapis.com \
   storage.googleapis.com \

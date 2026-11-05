@@ -25,7 +25,9 @@ gcloud auth application-default login
 ## Bootstrap Google Cloud
 
 The setup script prepares Google Cloud for Terraform. Before you run it, you
-must already have a Google Cloud project with billing enabled.
+must already have a Google Cloud project linked to an existing, active billing
+account. The script does not create a billing account or change the project's
+billing association.
 
 From `infra/terraform/google`:
 
@@ -53,7 +55,8 @@ script again if needed.
 
 The script:
 
-- Enables the Google Cloud APIs required by Terraform
+- Enables the Google Cloud APIs required by Terraform, including the Cloud
+  Billing API used to read the project's existing billing association
 - Creates a private bucket for Terraform state
 - Enables object versioning and 30-day soft deletion on the bucket
 
