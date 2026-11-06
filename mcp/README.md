@@ -72,6 +72,9 @@ docker compose up --build
 
 `mcp` listens on `http://localhost:8081`.
 
+Release builds are published as container images tagged with the MCP version
+and `latest`.
+
 ### Quick test with a magic-link JWT
 
 For ad-hoc testing you can skip the OAuth flow and use a magic-link JWT directly
