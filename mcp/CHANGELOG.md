@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.12.0...mcp-v0.12.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **mcp:** document release image tags ([fb8d91c](https://github.com/andreistefanciprian/phrasely/commit/fb8d91c8d100895e05914e4dc844733124ed4a44))
+
 ## [0.12.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.11.2...mcp-v0.12.0) (2026-11-01)
 
 
