@@ -65,10 +65,7 @@ func main() {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte("ok"))
-	})
+	mux.HandleFunc("/health", handleHealth)
 
 	// OAuth 2.1 discovery and public proxy endpoints.
 	registerOAuthDiscovery(mux, oauthConfig{
@@ -86,6 +83,12 @@ func main() {
 		slog.Error("server error", "error", err)
 		os.Exit(1)
 	}
+}
+
+func handleHealth(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("X-Phrasely-Version", serverVersion)
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte("ok"))
 }
 
 // newMCPHandler leaves discovery and tools/list public so a fresh ChatGPT
