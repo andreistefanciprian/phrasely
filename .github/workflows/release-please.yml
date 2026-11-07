@@ -27,8 +27,8 @@ jobs:
     if: ${{ needs.release_please.outputs.mcp_release_created == 'true' }}
     permissions:
       contents: read
-      packages: write
-    uses: ./.github/workflows/publish-mcp-image.yml
+      id-token: write
+    uses: ./.github/workflows/publish-mcp-artifact-registry.yml
     with:
       ref: ${{ needs.release_please.outputs.mcp_sha }}
       version: ${{ needs.release_please.outputs.mcp_version }}
