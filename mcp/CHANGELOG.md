@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.12.1...mcp-v0.12.2) (2026-11-07)
+
+
+### Bug Fixes
+
+* **mcp:** expose version in health response ([fd1c688](https://github.com/andreistefanciprian/phrasely/commit/fd1c688bfc2cb84349f4687aeaec2984b2afab57))
+
 ## [0.12.1](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.12.0...mcp-v0.12.1) (2026-11-06)
 
 
