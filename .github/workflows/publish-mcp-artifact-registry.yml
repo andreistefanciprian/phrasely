@@ -1,0 +1,72 @@
+name: Publish MCP image to Artifact Registry
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit SHA to build
+        required: true
+        type: string
+      version:
+        description: MCP release version without the mcp-v prefix
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Release tag or commit SHA to rebuild
+        required: true
+        type: string
+      version:
+        description: MCP release version without the mcp-v prefix
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-mcp-artifact-registry-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.GAR_REGISTRY }}/${{ vars.GAR_REPOSITORY }}/${{ vars.GAR_IMAGE_NAME }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Configure Docker authentication
+        run: gcloud auth configure-docker "${{ vars.GAR_REGISTRY }}" --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push MCP image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mcp
+          file: ./mcp/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ inputs.version }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ inputs.ref }}
+            org.opencontainers.image.version=${{ inputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
