@@ -64,7 +64,7 @@ published from another ref.
 
 ## Configure the GitHub repository
 
-The MCP image publishing workflow reads its Google Cloud and Artifact Registry
+The image publishing workflows read their Google Cloud and Artifact Registry
 configuration from GitHub Actions repository variables. It uses direct Workload
 Identity Federation, so the repository does not need a Google service account
 key or any GitHub Actions secret.
@@ -86,7 +86,6 @@ gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER \
 gh variable set GAR_REGISTRY \
   --body "australia-southeast1-docker.pkg.dev"
 gh variable set GAR_REPOSITORY --body "phrasely"
-gh variable set GAR_IMAGE_NAME --body "phrasely-mcp"
 ```
 
 Run the commands from this Git repository so `gh` can infer the destination
@@ -100,8 +99,14 @@ gh variable list
 The workflow publishes these tags:
 
 ```text
-australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/phrasely-mcp:<version>
-australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/phrasely-mcp:latest
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/mcp:<version>
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/mcp:latest
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/api:<version>
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/api:latest
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/phrase-digest:<version>
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/phrase-digest:latest
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/frontend:<version>
+australia-southeast1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/phrasely/frontend:latest
 ```
 
 Both the reusable workflow and its caller need `contents: read` and

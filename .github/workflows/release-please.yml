@@ -12,6 +12,12 @@ jobs:
   release_please:
     runs-on: ubuntu-latest
     outputs:
+      backend_release_created: ${{ steps.release.outputs['backend--release_created'] }}
+      backend_sha: ${{ steps.release.outputs['backend--sha'] }}
+      backend_version: ${{ steps.release.outputs['backend--version'] }}
+      frontend_release_created: ${{ steps.release.outputs['frontend--release_created'] }}
+      frontend_sha: ${{ steps.release.outputs['frontend--sha'] }}
+      frontend_version: ${{ steps.release.outputs['frontend--version'] }}
       mcp_release_created: ${{ steps.release.outputs['mcp--release_created'] }}
       mcp_sha: ${{ steps.release.outputs['mcp--sha'] }}
       mcp_version: ${{ steps.release.outputs['mcp--version'] }}
@@ -21,6 +27,39 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  publish_api_image:
+    needs: release_please
+    if: ${{ needs.release_please.outputs.backend_release_created == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-api-artifact-registry.yml
+    with:
+      ref: ${{ needs.release_please.outputs.backend_sha }}
+      version: ${{ needs.release_please.outputs.backend_version }}
+
+  publish_frontend_image:
+    needs: release_please
+    if: ${{ needs.release_please.outputs.frontend_release_created == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-frontend-artifact-registry.yml
+    with:
+      ref: ${{ needs.release_please.outputs.frontend_sha }}
+      version: ${{ needs.release_please.outputs.frontend_version }}
+
+  publish_phrase_digest_image:
+    needs: release_please
+    if: ${{ needs.release_please.outputs.backend_release_created == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/publish-phrase-digest-artifact-registry.yml
+    with:
+      ref: ${{ needs.release_please.outputs.backend_sha }}
+      version: ${{ needs.release_please.outputs.backend_version }}
 
   publish_mcp_image:
     needs: release_please
