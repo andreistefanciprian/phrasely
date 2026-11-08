@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.5](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.4...frontend-v0.18.5) (2026-11-08)
+
+
+### Bug Fixes
+
+* **frontend:** expose version in health response ([5432760](https://github.com/andreistefanciprian/phrasely/commit/54327605b8de1e80a07ff52f8843c0e7b0daed9b))
+
 ## [0.18.4](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.3...frontend-v0.18.4) (2026-09-26)
 
 
