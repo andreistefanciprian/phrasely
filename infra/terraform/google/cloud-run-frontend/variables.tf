@@ -25,8 +25,11 @@ variable "initial_image" {
   type        = string
 
   validation {
-    condition     = !endswith(var.initial_image, ":latest")
-    error_message = "initial_image must use an immutable version tag or digest, not :latest."
+    condition = (
+      can(regex("(@sha256:[0-9a-f]{64}|:[^/:]+)$", var.initial_image)) &&
+      !endswith(lower(var.initial_image), ":latest")
+    )
+    error_message = "initial_image must use an explicit non-latest tag or SHA-256 digest."
   }
 }
 
