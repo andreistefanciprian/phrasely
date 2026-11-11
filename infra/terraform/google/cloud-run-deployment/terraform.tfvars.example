@@ -1,0 +1,7 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+artifact_registry_repository_id = "your-artifact-registry-repository"
+
+# Get this immutable numeric ID from the GitHub repository API.
+github_repository_id = "your-github-repository-id"

@@ -1,0 +1,11 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+environment  = "production"
+service_name = "frontend"
+
+# Use an existing immutable frontend image tag from Artifact Registry.
+initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-id/phrasely/frontend:1.0.0"
+
+# Use the deployer_service_account output from google/cloud-run-deployment.
+deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"

@@ -1,9 +1,9 @@
-TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio google/foundation google/artifact-registry
+TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio google/foundation google/artifact-registry google/cloud-run-deployment google/cloud-run-frontend
 TF_PLAN_FILE ?= $(notdir $(TF_TARGET)).tfplan
 TF := TF_TARGET=$(TF_TARGET) docker compose run --rm terraform
 TF_INIT_ARGS :=
 
-ifneq ($(filter $(TF_TARGET),google/foundation google/artifact-registry),)
+ifneq ($(filter $(TF_TARGET),google/foundation google/artifact-registry google/cloud-run-deployment google/cloud-run-frontend),)
 TF_INIT_ARGS := -backend-config=backend.hcl
 endif
 
