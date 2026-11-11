@@ -7,6 +7,8 @@ Each subdirectory manages one part of the infrastructure and has its own README.
 | --- | --- |
 | [`foundation/`](foundation/README.md) | Organization folders and Google Cloud projects |
 | [`artifact-registry/`](artifact-registry/README.md) | Docker repository and GitHub Actions Workload Identity Federation |
+| [`cloud-run-deployment/`](cloud-run-deployment/README.md) | Shared GitHub deployment identity for Cloud Run services |
+| [`cloud-run-frontend/`](cloud-run-frontend/README.md) | Frontend Cloud Run service and runtime identity |
 
 Terraform runs in Docker, so a local Terraform installation is not required.
 Run the commands below from `infra/terraform`. Use `TF_TARGET` to choose which
