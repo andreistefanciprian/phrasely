@@ -1,0 +1,74 @@
+name: Deploy API to Cloud Run
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Backend release version without the backend-v prefix
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing API image version to deploy
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-api-cloud-run
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.GAR_REGISTRY }}/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/api
+  SERVICE: ${{ vars.GCP_API_CLOUD_RUN_SERVICE }}
+  REGION: ${{ vars.GCP_REGION }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy versioned image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          gcloud run services update "$SERVICE" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="$REGION" \
+            --image="$IMAGE:$VERSION" \
+            --quiet
+
+      - name: Verify ready revision and image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          SERVICE_JSON="$(gcloud run services describe "$SERVICE" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="$REGION" \
+            --format=json)"
+          LATEST_CREATED="$(jq -r '.status.latestCreatedRevisionName // empty' <<<"$SERVICE_JSON")"
+          LATEST_READY="$(jq -r '.status.latestReadyRevisionName // empty' <<<"$SERVICE_JSON")"
+          if [ -z "$LATEST_READY" ] || [ "$LATEST_READY" != "$LATEST_CREATED" ]; then
+            echo "Latest Cloud Run revision is not ready: created=${LATEST_CREATED:-missing}, ready=${LATEST_READY:-missing}"
+            exit 1
+          fi
+
+          DEPLOYED_IMAGE="$(jq -r '.spec.template.spec.containers[0].image // empty' <<<"$SERVICE_JSON")"
+          EXPECTED_IMAGE="$IMAGE:$VERSION"
+          if [ "$DEPLOYED_IMAGE" != "$EXPECTED_IMAGE" ]; then
+            echo "Expected API image $EXPECTED_IMAGE, got ${DEPLOYED_IMAGE:-missing}"
+            exit 1
+          fi
