@@ -52,11 +52,27 @@ jobs:
             --quiet
 
       - name: Verify health endpoint
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           SERVICE_URL="$(gcloud run services describe "$SERVICE" \
             --project="${{ vars.GCP_PROJECT_ID }}" \
             --region="$REGION" \
             --format='value(status.url)')"
+          HEADERS="$(mktemp)"
           curl --fail --show-error --silent \
             --retry 5 --retry-all-errors --retry-delay 2 \
+            --dump-header "$HEADERS" \
+            --output /dev/null \
             "$SERVICE_URL/health"
+          DEPLOYED_VERSION="$(awk -F ': *' '
+            tolower($1) == "x-phrasely-version" {
+              gsub("\r", "", $2)
+              version = $2
+            }
+            END { print version }
+          ' "$HEADERS")"
+          if [ "$DEPLOYED_VERSION" != "$VERSION" ]; then
+            echo "Expected frontend version $VERSION, got ${DEPLOYED_VERSION:-missing}"
+            exit 1
+          fi
