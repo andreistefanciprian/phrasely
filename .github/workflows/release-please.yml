@@ -39,6 +39,16 @@ jobs:
       ref: ${{ needs.release_please.outputs.backend_sha }}
       version: ${{ needs.release_please.outputs.backend_version }}
 
+  deploy_api_cloud_run:
+    needs: [release_please, publish_api_image]
+    if: ${{ needs.release_please.outputs.backend_release_created == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-api-cloud-run.yml
+    with:
+      version: ${{ needs.release_please.outputs.backend_version }}
+
   publish_frontend_image:
     needs: release_please
     if: ${{ needs.release_please.outputs.frontend_release_created == 'true' }}

@@ -1,17 +1,18 @@
-# Frontend on Cloud Run
+# Cloud Run deployments
 
-This guide explains how the frontend Cloud Run service is provisioned, released,
-and verified.
+This guide explains how the frontend and private API Cloud Run services are
+provisioned, released, and verified.
 
 ## Current scope
 
-Cloud Run currently hosts a validation deployment of the frontend. Railway still
+Cloud Run currently hosts a validation deployment of the frontend, and this
+repository can provision a validation deployment of the API. Railway still
 receives production traffic.
 
-Only the frontend runs in Cloud Run. Its `API_HOST` defaults to
-`http://127.0.0.1:8080` intentionally, pending cross-cloud backend connectivity.
-The health endpoint and public frontend can be tested, but API-backed features
-will not work there until `API_HOST` points to a reachable backend.
+The API uses internal-only ingress and requires IAM authentication. The
+frontend's `API_HOST` still defaults to `http://127.0.0.1:8080`; API-backed
+features will not work until frontend-to-API authentication and connectivity
+are configured.
 
 ## Who owns what
 
@@ -21,15 +22,19 @@ will not work there until `API_HOST` points to a reachable backend.
 | Frontend image build and push | GitHub Actions |
 | Image deployed to the existing service | GitHub Actions |
 | Revisions, instances, and traffic execution | Cloud Run |
+| API secrets and secret versions | Operator / separate secrets configuration |
+| API runtime access to named secrets | Terraform |
 
 Terraform lives in:
 
 - `infra/terraform/google/cloud-run-deployment` — shared keyless GitHub deployer identity
+- `infra/terraform/google/secrets` — Secret Manager containers without secret values or versions
 - `infra/terraform/google/cloud-run-frontend` — frontend service and runtime identity
+- `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
 
-The frontend resource ignores later image changes because GitHub Actions owns
-the deployed application version. Keep the remaining Cloud Run configuration in
-Terraform. The YAML shown by Google Cloud is the generated Knative
+The service resources ignore later image changes because GitHub Actions owns
+the deployed application versions. Keep the remaining Cloud Run configuration
+in Terraform. The YAML shown by Google Cloud is the generated Knative
 representation, not another source of truth.
 
 ## Normal release flow
@@ -46,6 +51,12 @@ representation, not another source of truth.
    `X-Phrasely-Version` matches the requested version. A failed response,
    missing header, or version mismatch fails the job.
 
+Backend releases follow the same publish-then-deploy sequence. Because the API
+has internal-only ingress, a GitHub-hosted runner cannot call `/health`. Cloud
+Run executes the API startup probe internally; the workflow then uses the Cloud
+Run control plane to require the newest revision to be ready and confirm that it
+uses the requested versioned image.
+
 The publish and deploy workflows normally run as reusable jobs inside the
 **Release Please** workflow run. GitHub therefore shows
 `deploy_frontend_cloud_run / deploy` in the parent run. The standalone deploy
@@ -61,6 +72,7 @@ GCP_REGION
 GCP_WORKLOAD_IDENTITY_PROVIDER
 GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT
 GCP_FRONTEND_CLOUD_RUN_SERVICE
+GCP_API_CLOUD_RUN_SERVICE
 GAR_REGISTRY
 GAR_REPOSITORY
 ```
@@ -76,7 +88,7 @@ gh variable list
 
 ## Provision or change the service
 
-Apply the deployment identity before the frontend service. From
+Apply the deployment identity and secret containers before the services. From
 `infra/terraform`:
 
 ```sh
@@ -85,14 +97,33 @@ make check TF_TARGET=google/cloud-run-deployment
 make plan  TF_TARGET=google/cloud-run-deployment
 make apply TF_TARGET=google/cloud-run-deployment
 
+make init  TF_TARGET=google/secrets
+make check TF_TARGET=google/secrets
+make plan  TF_TARGET=google/secrets
+make apply TF_TARGET=google/secrets
+
+# Add the required first secret versions after the containers exist.
+printf '%s' "$DATABASE_URL" | \
+  gcloud secrets versions add api-database-url --data-file=-
+openssl rand -base64 48 | \
+  gcloud secrets versions add api-jwt-secret --data-file=-
+
 make init  TF_TARGET=google/cloud-run-frontend
 make check TF_TARGET=google/cloud-run-frontend
 make plan  TF_TARGET=google/cloud-run-frontend
 make apply TF_TARGET=google/cloud-run-frontend
+
+make init  TF_TARGET=google/cloud-run-api
+make check TF_TARGET=google/cloud-run-api
+make plan  TF_TARGET=google/cloud-run-api
+make apply TF_TARGET=google/cloud-run-api
 ```
 
 Review every plan before applying it. Use a versioned image tag for
-`initial_image`; `latest` is rejected.
+`initial_image`; `latest` is rejected. The API requires enabled
+`api-database-url` and `api-jwt-secret` versions before its first apply. See the
+[`google/secrets` runbook](../infra/terraform/google/secrets/README.md) for
+optional integration secrets and rotation.
 
 ## Manual rebuild or redeploy
 
@@ -102,6 +133,8 @@ manual recovery:
 - **Publish frontend image to Artifact Registry** takes a release tag or commit
   SHA plus the image version.
 - **Deploy frontend to Cloud Run** takes an image version that already exists in
+  Artifact Registry.
+- **Deploy API to Cloud Run** takes an API image version that already exists in
   Artifact Registry.
 
 Publishing and deploying are separate actions. A successful image build does not
@@ -140,3 +173,29 @@ gcloud run revisions list \
 
 Check the GitHub job before changing infrastructure: authentication and image
 lookup failures happen before Cloud Run can create a healthy revision.
+
+For the private API, verify rollout state through the Cloud Run control plane:
+
+```sh
+LATEST_CREATED="$(gcloud run services describe api \
+  --project="$GCP_PROJECT_ID" \
+  --region="australia-southeast1" \
+  --format='value(status.latestCreatedRevisionName)')"
+LATEST_READY="$(gcloud run services describe api \
+  --project="$GCP_PROJECT_ID" \
+  --region="australia-southeast1" \
+  --format='value(status.latestReadyRevisionName)')"
+
+test "$LATEST_CREATED" = "$LATEST_READY"
+
+gcloud run revisions describe "$LATEST_READY" \
+  --project="$GCP_PROJECT_ID" \
+  --region="australia-southeast1" \
+  --format='yaml(metadata.name,spec.containers[0].image,status.imageDigest,status.conditions)'
+```
+
+The created and ready revision names must match. Cloud Run resolves the
+requested versioned image to an immutable digest in the revision, and the
+conditions show whether Cloud Run's internal startup probe succeeded. A normal
+GitHub-hosted runner cannot call the API `/health` endpoint because the service
+uses internal-only ingress.

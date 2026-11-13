@@ -1,0 +1,26 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+environment  = "production"
+service_name = "api"
+
+# Use an existing immutable API image tag from Artifact Registry.
+initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-id/phrasely/api:1.0.0"
+
+# Use the deployer_service_account output from google/cloud-run-deployment.
+deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"
+
+# These secrets and at least one enabled version must already exist.
+database_url_secret_id = "api-database-url"
+jwt_secret_id          = "api-jwt-secret"
+
+base_url = "https://getphrasely.com"
+log_level = "INFO"
+
+# Map optional secret-backed environment variables only when the feature is configured.
+secret_environment_variables = {
+  OPENAI_API_KEY = "api-openai-api-key"
+  RESEND_API_KEY = "api-resend-api-key"
+}
+
+email_from = "Phrasely <hello@getphrasely.com>"
