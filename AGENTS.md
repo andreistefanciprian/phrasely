@@ -39,6 +39,12 @@ frontend/handlers.go                    — all page handlers + apiProxy
 frontend/templates/                     — html/template files (base.html, base-auth.html, navbar.html, ...)
 ```
 
+## Task-specific documentation
+
+**Cloud Run:** Before changing GCP Cloud Run Terraform, deployment workflows,
+the release-to-deploy flow, or troubleshooting a deployment, read
+[`docs/cloud-run.md`](docs/cloud-run.md).
+
 ## Engineering philosophy
 
 **Don't over-engineer for scale or theoretical edge cases.** The app has a small user base — skip near-zero-probability race conditions, complex transaction schemes, and defensive code for attack vectors that require precise timing or adversarial clients. Fix things users actually hit.
