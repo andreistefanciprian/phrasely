@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.6](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.5...frontend-v0.18.6) (2026-11-13)
+
+
+### Bug Fixes
+
+* **frontend:** clarify external footer link ([8e9c05d](https://github.com/andreistefanciprian/phrasely/commit/8e9c05d3ec0b0e405cbf84c7025770bf1f13d1df))
+
 ## [0.18.5](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.4...frontend-v0.18.5) (2026-11-08)
 
 
