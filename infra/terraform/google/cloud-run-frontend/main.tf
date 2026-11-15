@@ -1,3 +1,30 @@
+data "terraform_remote_state" "api" {
+  backend = "gcs"
+
+  config = {
+    bucket = var.terraform_state_bucket
+    prefix = var.api_state_prefix
+  }
+}
+
+data "terraform_remote_state" "private_networking" {
+  backend = "gcs"
+
+  config = {
+    bucket = var.terraform_state_bucket
+    prefix = var.private_networking_state_prefix
+  }
+}
+
+data "terraform_remote_state" "private_service_routing" {
+  backend = "gcs"
+
+  config = {
+    bucket = var.terraform_state_bucket
+    prefix = var.private_service_routing_state_prefix
+  }
+}
+
 resource "google_service_account" "frontend_runtime" {
   project      = var.project_id
   account_id   = "frontend-run"
@@ -27,6 +54,15 @@ resource "google_cloud_run_v2_service" "frontend" {
   template {
     service_account = google_service_account.frontend_runtime.email
 
+    vpc_access {
+      egress = "PRIVATE_RANGES_ONLY"
+
+      network_interfaces {
+        network    = data.terraform_remote_state.private_networking.outputs.network_name
+        subnetwork = data.terraform_remote_state.private_networking.outputs.application_subnetwork_name
+      }
+    }
+
     scaling {
       min_instance_count = 0
       max_instance_count = var.max_instance_count
@@ -49,7 +85,12 @@ resource "google_cloud_run_v2_service" "frontend" {
 
       env {
         name  = "API_HOST"
-        value = var.api_host
+        value = data.terraform_remote_state.private_service_routing.outputs.api_private_origin
+      }
+
+      env {
+        name  = "API_IDENTITY_AUDIENCE"
+        value = data.terraform_remote_state.api.outputs.service_url
       }
 
       env {
@@ -81,4 +122,12 @@ resource "google_cloud_run_v2_service" "frontend" {
     # deployed application version and updates only this image field.
     ignore_changes = [template[0].containers[0].image]
   }
+}
+
+resource "google_cloud_run_v2_service_iam_member" "frontend_invoker" {
+  project  = var.project_id
+  location = var.region
+  name     = data.terraform_remote_state.api.outputs.service_name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.frontend_runtime.email}"
 }

@@ -1,0 +1,14 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+network_name                = "phrasely"
+application_subnetwork_name = "phrasely-app"
+application_subnetwork_cidr = "10.10.0.0/24"
+proxy_subnetwork_name       = "phrasely-proxy"
+proxy_subnetwork_cidr       = "10.10.1.0/24"
+
+private_services_range_name    = "phrasely-private-services"
+private_services_prefix_length = 16
+
+private_dns_domain    = "internal.getphrasely.com."
+private_dns_zone_name = "internal-getphrasely-com"

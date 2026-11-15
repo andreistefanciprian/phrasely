@@ -38,10 +38,27 @@ variable "deployer_service_account_email" {
   type        = string
 }
 
-variable "api_host" {
-  description = "Backend API origin. This defaults to an intentionally local address until cross-cloud API connectivity exists."
+variable "terraform_state_bucket" {
+  description = "GCS bucket containing the API and private-networking Terraform states read by this root."
   type        = string
-  default     = "http://127.0.0.1:8080"
+}
+
+variable "api_state_prefix" {
+  description = "GCS prefix of the cloud-run-api Terraform state."
+  type        = string
+  default     = "google/cloud-run-api"
+}
+
+variable "private_networking_state_prefix" {
+  description = "GCS prefix of the private-networking Terraform state."
+  type        = string
+  default     = "google/private-networking"
+}
+
+variable "private_service_routing_state_prefix" {
+  description = "GCS prefix of the private-service-routing Terraform state."
+  type        = string
+  default     = "google/private-service-routing"
 }
 
 variable "audio_public_base_url" {

@@ -58,6 +58,12 @@ Artifact Registry variables are reused.
 ## Connectivity
 
 The generated service URL is not publicly reachable. Callers must both originate
-from an ingress source accepted by Cloud Run and hold `roles/run.invoker`. The
-Cloud Run frontend does not yet attach a Google identity token, so connecting it
-to this API requires a separate service-to-service authentication change.
+from an ingress source accepted by Cloud Run and hold `roles/run.invoker`.
+The frontend Terraform root grants that role to its own runtime identity after
+reading this root's service name from remote state.
+
+The frontend sends a Google-signed ID token in
+`X-Serverless-Authorization`, leaving the user's Phrasely JWT in
+`Authorization`. Set the token audience to this root's `service_url` output.
+Requests themselves use the private hostname created by
+[`private-service-routing`](../private-service-routing/README.md).

@@ -15,8 +15,26 @@ cp cloud-run-frontend/backend.hcl.example cloud-run-frontend/backend.hcl
 cp cloud-run-frontend/terraform.tfvars.example cloud-run-frontend/terraform.tfvars
 ```
 
-Set the state bucket, project, versioned initial image, and the
-`deployer_service_account` output from `cloud-run-deployment`.
+Set the state bucket, project, versioned initial image, the
+`deployer_service_account` output from `cloud-run-deployment`, and the remote
+state bucket and prefixes. This root reads the network, subnet, private API
+origin, API service name, and token audience directly from the upstream API,
+private-networking, and private-service-routing states. It also grants its
+runtime identity `roles/run.invoker` on that API.
+
+In Cloud Run, the frontend obtains Google-signed ID tokens from the metadata
+server, caches them until shortly before expiry, and sends them in
+`X-Serverless-Authorization`. Local development does not set
+`API_IDENTITY_AUDIENCE` and does not require Google credentials.
+
+## Required image gate
+
+Do not apply this root until a frontend image containing workload-token
+injection has been released, deployed with the previous API configuration, and
+verified through `/health` and `X-Phrasely-Version`. Applying this root with an
+older image switches `API_HOST` to the IAM-protected private API without adding
+`X-Serverless-Authorization`, causing every API request to fail with Cloud Run
+403 responses.
 
 From `infra/terraform`:
 
