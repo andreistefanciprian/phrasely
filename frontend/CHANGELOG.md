@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.6...frontend-v0.19.0) (2026-11-15)
+
+
+### Features
+
+* **frontend:** authenticate private Cloud Run API calls ([235ee47](https://github.com/andreistefanciprian/phrasely/commit/235ee475a89e4a1f0f6c4ef1843ddc1bf3d3aea6))
+
 ## [0.18.6](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.5...frontend-v0.18.6) (2026-11-13)
 
 
