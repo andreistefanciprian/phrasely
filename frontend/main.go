@@ -35,6 +35,7 @@ func main() {
 	if apiURL == "" {
 		apiURL = "http://localhost:8080"
 	}
+	apiIdentityAudience := os.Getenv("API_IDENTITY_AUDIENCE")
 	audioPublicBaseURL, err := parseAudioPublicBaseURL(os.Getenv("AUDIO_PUBLIC_BASE_URL"))
 	if err != nil {
 		slog.Error("invalid AUDIO_PUBLIC_BASE_URL", "error", err)
@@ -51,7 +52,7 @@ func main() {
 	}
 
 	app := &application{
-		api:                newAPIClient(apiURL),
+		api:                newAuthenticatedAPIClient(apiURL, apiIdentityAudience),
 		homeShuffleSamples: homeShuffleSamples,
 		audioPublicBaseURL: audioPublicBaseURL,
 	}

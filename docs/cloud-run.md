@@ -5,14 +5,15 @@ provisioned, released, and verified.
 
 ## Current scope
 
-Cloud Run currently hosts a validation deployment of the frontend, and this
-repository can provision a validation deployment of the API. Railway still
-receives production traffic.
+Cloud Run currently hosts validation deployments of the frontend and private
+API. Railway still receives production traffic.
 
-The API uses internal-only ingress and requires IAM authentication. The
-frontend's `API_HOST` still defaults to `http://127.0.0.1:8080`; API-backed
-features will not work until frontend-to-API authentication and connectivity
-are configured.
+The repository can provision a shared VPC and regional internal Application
+Load Balancer for private frontend-to-API traffic. The API uses internal-only
+ingress and requires IAM authentication. Until the private-networking and
+private-service-routing roots and updated service settings are applied, the
+frontend's `API_HOST` can remain on its intentionally local default and
+API-backed features will not work in the validation deployment.
 
 ## Who owns what
 
@@ -24,6 +25,8 @@ are configured.
 | Revisions, instances, and traffic execution | Cloud Run |
 | API secrets and secret versions | Operator / separate secrets configuration |
 | API runtime access to named secrets | Terraform |
+| VPC, subnets, private DNS zone, and Private Service Access | Terraform |
+| Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
 
 Terraform lives in:
 
@@ -31,6 +34,8 @@ Terraform lives in:
 - `infra/terraform/google/secrets` — Secret Manager containers without secret values or versions
 - `infra/terraform/google/cloud-run-frontend` — frontend service and runtime identity
 - `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
+- `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
+- `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
 
 The service resources ignore later image changes because GitHub Actions owns
 the deployed application versions. Keep the remaining Cloud Run configuration
@@ -88,7 +93,9 @@ gh variable list
 
 ## Provision or change the service
 
-Apply the deployment identity and secret containers before the services. From
+Apply the deployment identity, secret containers, and network foundation before
+the services. The API service must exist before its serverless NEG and routing
+can be created. From
 `infra/terraform`:
 
 ```sh
@@ -102,22 +109,64 @@ make check TF_TARGET=google/secrets
 make plan  TF_TARGET=google/secrets
 make apply TF_TARGET=google/secrets
 
+make init  TF_TARGET=google/private-networking
+make check TF_TARGET=google/private-networking
+make plan  TF_TARGET=google/private-networking
+make apply TF_TARGET=google/private-networking
+
 # Add the required first secret versions after the containers exist.
 printf '%s' "$DATABASE_URL" | \
   gcloud secrets versions add api-database-url --data-file=-
 openssl rand -base64 48 | \
   gcloud secrets versions add api-jwt-secret --data-file=-
 
-make init  TF_TARGET=google/cloud-run-frontend
-make check TF_TARGET=google/cloud-run-frontend
-make plan  TF_TARGET=google/cloud-run-frontend
-make apply TF_TARGET=google/cloud-run-frontend
-
 make init  TF_TARGET=google/cloud-run-api
 make check TF_TARGET=google/cloud-run-api
 make plan  TF_TARGET=google/cloud-run-api
 make apply TF_TARGET=google/cloud-run-api
+
+make init  TF_TARGET=google/private-service-routing
+make check TF_TARGET=google/private-service-routing
+make plan  TF_TARGET=google/private-service-routing
+make apply TF_TARGET=google/private-service-routing
 ```
+
+Do not apply the frontend root yet. First merge and release the frontend code
+that sends `X-Serverless-Authorization`, then let the normal release workflow
+deploy that versioned image while the service still has its previous API
+configuration. Confirm `/health` returns the released `X-Phrasely-Version`.
+
+Only after that compatible image is healthy, plan and apply the frontend
+networking and API configuration:
+
+```sh
+
+make init  TF_TARGET=google/cloud-run-frontend
+make check TF_TARGET=google/cloud-run-frontend
+make plan  TF_TARGET=google/cloud-run-frontend
+make apply TF_TARGET=google/cloud-run-frontend
+```
+
+The apply order is network foundation, API, private service routing, then
+the compatible frontend image deployment, then the frontend Terraform root.
+The routing root reads the network and API details from remote state. The
+frontend reads the network, routing, and API outputs from remote state and
+creates its scoped API invoker grant. The remote-state bucket name is supplied
+explicitly because Terraform does not expose the active backend configuration
+to expressions.
+
+The frontend uses Direct VPC egress for private ranges and calls
+`http://api.internal.getphrasely.com`. It sends a Google-signed ID token in
+`X-Serverless-Authorization`; the existing Phrasely JWT remains in
+`Authorization`. Cloudflare remains authoritative for public
+`getphrasely.com` DNS. Google Cloud DNS serves only the VPC-visible
+`internal.getphrasely.com` private zone.
+
+The internal load-balancer frontend intentionally uses HTTP. This private hop
+relies on Google Cloud's network-layer authentication, integrity protection,
+and encryption, while Cloud Run IAM authenticates API callers. See the
+[`private-service-routing` decision](../infra/terraform/google/private-service-routing/README.md#http-frontend-decision)
+for the HTTPS tradeoff and revisit triggers.
 
 Review every plan before applying it. Use a versioned image tag for
 `initial_image`; `latest` is rejected. The API requires enabled
@@ -199,3 +248,50 @@ requested versioned image to an immutable digest in the revision, and the
 conditions show whether Cloud Run's internal startup probe succeeded. A normal
 GitHub-hosted runner cannot call the API `/health` endpoint because the service
 uses internal-only ingress.
+
+The API startup probe and matching created/ready revision above are the `/health`
+verification. A GitHub-hosted runner cannot call `/health` through the private
+hostname, and this migration does not add a public diagnostic route solely for
+that purpose.
+
+After applying the networking, routing, API, and frontend roots, complete these
+private-path checks from the frontend:
+
+1. Submit a valid email on `/login`. Confirm the browser receives the normal
+   success page and the API logs `POST /auth/request` without a Cloud Run 403.
+2. Sign in and load `/phrases`. Confirm `GET /fd/phrases` returns 200 and the API
+   logs the corresponding authenticated `GET /api/v1/phrases` request.
+3. On `/shuffle`, play a saved phrase. Confirm the audio response succeeds and
+   the API logs `GET /api/v1/phrases/{id}/audio`.
+4. Inspect internal load-balancer request logs and confirm these requests use
+   the `api.internal.getphrasely.com` host route.
+
+Record these checks as pending until the Terraform plans have been reviewed and
+applied. A Cloud Run 403 before the API logs a request usually means the
+frontend runtime identity lacks `roles/run.invoker` or the ID-token audience is
+wrong. A name-resolution or connection failure instead points to Direct VPC
+egress, private DNS, or internal load-balancer routing.
+
+## Roll back private frontend-to-API connectivity
+
+Rollback does not require deleting the VPC or load balancer. Check out the last
+known-good frontend Terraform revision, plan that frontend root against the
+current state, and restore the previous frontend `API_HOST` value. For the
+current validation deployment, that value is `http://127.0.0.1:8080`; record a
+different known-good value in the cutover checklist before production traffic
+moves.
+
+Before applying, require the frontend plan to show all of these changes:
+
+- restore the previous `API_HOST` value;
+- remove `API_IDENTITY_AUDIENCE`;
+- remove the frontend revision's Direct VPC `vpc_access` configuration; and
+- remove the frontend runtime identity's `roles/run.invoker` membership on the
+  API.
+
+The plan must not delete or modify the API, VPC, subnets, private DNS zone,
+Private Service Access connection, internal load balancer, or serverless NEG.
+Apply only the frontend root after confirming that boundary. The API remains
+internal and IAM-protected. Keep the networking and routing resources available
+until the rollback decision is final; destroy them only through a separately
+reviewed Terraform plan.

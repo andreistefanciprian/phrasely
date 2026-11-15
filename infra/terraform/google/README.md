@@ -11,6 +11,8 @@ Each subdirectory manages one part of the infrastructure and has its own README.
 | [`cloud-run-deployment/`](cloud-run-deployment/README.md) | Shared GitHub deployment identity for Cloud Run services |
 | [`cloud-run-frontend/`](cloud-run-frontend/README.md) | Frontend Cloud Run service and runtime identity |
 | [`cloud-run-api/`](cloud-run-api/README.md) | Private API Cloud Run service, runtime identity, and secret access |
+| [`private-networking/`](private-networking/README.md) | Shared VPC, regional subnets, private DNS, and Private Service Access |
+| [`private-service-routing/`](private-service-routing/README.md) | Internal load balancer, API serverless NEG, host routing, and API DNS record |
 
 Terraform runs in Docker, so a local Terraform installation is not required.
 Run the commands below from `infra/terraform`. Use `TF_TARGET` to choose which
