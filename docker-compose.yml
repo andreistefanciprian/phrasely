@@ -79,7 +79,7 @@ services:
       - db
 
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg18
     environment:
       POSTGRES_DB: phrasely
       POSTGRES_USER: phrasely
