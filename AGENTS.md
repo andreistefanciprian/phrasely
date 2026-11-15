@@ -8,7 +8,7 @@ Production: [getphrasely.com](https://getphrasely.com)
 - **Frontend** (`frontend/`): Go SSR server (html/template + plain CSS), port 3000
 - **MCP Server** (`mcp/`): Go Streamable HTTP (`github.com/modelcontextprotocol/go-sdk`), OAuth 2.1 proxy + `/mcp` endpoint, port 8081
 - **Phrase Digest worker** (`backend/cmd/send-phrase-digest/`): one-shot Go binary, runs as a Railway cron job (schedule configured in Railway), sends digest emails to users who are due
-- **DB**: PostgreSQL 17
+- **DB**: PostgreSQL 18
 - **Infra**: Docker Compose (local), Railway (prod); DNS managed via Cloudflare
 
 ## Key files

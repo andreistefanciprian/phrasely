@@ -13,6 +13,7 @@ Each subdirectory manages one part of the infrastructure and has its own README.
 | [`cloud-run-api/`](cloud-run-api/README.md) | Private API Cloud Run service, runtime identity, and secret access |
 | [`private-networking/`](private-networking/README.md) | Shared VPC, regional subnets, private DNS, and Private Service Access |
 | [`private-service-routing/`](private-service-routing/README.md) | Internal load balancer, API serverless NEG, host routing, and API DNS record |
+| [`cloud-sql/`](cloud-sql/README.md) | Private PostgreSQL 18 instance with backups and point-in-time recovery |
 
 Terraform runs in Docker, so a local Terraform installation is not required.
 Run the commands below from `infra/terraform`. Use `TF_TARGET` to choose which

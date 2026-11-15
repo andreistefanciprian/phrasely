@@ -19,6 +19,7 @@ variable "api_secret_ids" {
   type        = set(string)
   default = [
     "api-database-url",
+    "api-cloud-sql-validation-database-url",
     "api-elevenlabs-api-key",
     "api-jwt-secret",
     "api-openai-api-key",

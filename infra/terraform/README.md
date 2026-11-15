@@ -9,6 +9,7 @@ purpose: public landing-page audio can never expose a user's private audio.
 | --- | --- |
 | [`google/`](google/README.md) | Terraform setup for an existing Google Cloud project |
 | [`google/artifact-registry/`](google/artifact-registry/README.md) | Docker registry and GitHub Actions keyless authentication |
+| [`google/cloud-sql/`](google/cloud-sql/README.md) | Private PostgreSQL 18 instance, backups, and recovery foundation |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
 
@@ -38,16 +39,20 @@ lists the token permissions it needs.
 Run from `infra/terraform/`, always naming the folder with `TF_TARGET`:
 
 ```sh
-make init   TF_TARGET=cloudflare/r2-private-audio  # download the provider
-make check  TF_TARGET=cloudflare/r2-private-audio  # format check and validate
-make plan   TF_TARGET=cloudflare/r2-private-audio  # preview changes, save the plan
-make apply  TF_TARGET=cloudflare/r2-private-audio  # apply the saved plan
-make output TF_TARGET=cloudflare/r2-private-audio  # print outputs
+make init       TF_TARGET=cloudflare/r2-private-audio  # download the provider
+make check      TF_TARGET=cloudflare/r2-private-audio  # format check and validate
+make plan       TF_TARGET=cloudflare/r2-private-audio  # initialize, preview, and save the plan
+make apply      TF_TARGET=cloudflare/r2-private-audio  # apply the saved plan
+make auto-apply TF_TARGET=cloudflare/r2-private-audio  # create and immediately apply a fresh plan
+make output     TF_TARGET=cloudflare/r2-private-audio  # print outputs
 ```
 
-`make apply` applies the saved plan without asking again, so read the whole
-`make plan` output first. Leaving out `TF_TARGET` stops with an error rather
-than guessing a folder.
+`make plan` runs `terraform init` first, so a separate initialization command
+is optional. `make apply` applies the existing saved plan without asking again,
+so read the whole `make plan` output first. `make auto-apply` does not pause for
+review: it initializes the root, creates a fresh saved plan, and immediately
+applies that exact plan. Use it only when an immediate apply is intentional.
+Leaving out `TF_TARGET` stops with an error rather than guessing a folder.
 
 ## State
 

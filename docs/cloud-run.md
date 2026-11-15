@@ -27,6 +27,8 @@ API-backed features will not work in the validation deployment.
 | API runtime access to named secrets | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
+| Cloud SQL instance, database, backups, and deletion protection | Terraform |
+| Database users, passwords, and Secret Manager versions | Operator |
 
 Terraform lives in:
 
@@ -36,6 +38,7 @@ Terraform lives in:
 - `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
 - `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
+- `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
 
 The service resources ignore later image changes because GitHub Actions owns
 the deployed application versions. Keep the remaining Cloud Run configuration
@@ -114,6 +117,12 @@ make check TF_TARGET=google/private-networking
 make plan  TF_TARGET=google/private-networking
 make apply TF_TARGET=google/private-networking
 
+make init  TF_TARGET=google/cloud-sql
+make check TF_TARGET=google/cloud-sql
+make plan  TF_TARGET=google/cloud-sql
+# Apply only after reviewing both the plan and estimated monthly cost.
+make apply TF_TARGET=google/cloud-sql
+
 # Add the required first secret versions after the containers exist.
 printf '%s' "$DATABASE_URL" | \
   gcloud secrets versions add api-database-url --data-file=-
@@ -154,6 +163,13 @@ frontend reads the network, routing, and API outputs from remote state and
 creates its scoped API invoker grant. The remote-state bucket name is supplied
 explicitly because Terraform does not expose the active backend configuration
 to expressions.
+
+The Cloud SQL root can be applied any time after the network foundation. It
+creates a private PostgreSQL 18 Enterprise instance but does not change the
+API's `DATABASE_URL`. Keep production on Railway while following
+[`cloud-sql-migration.md`](cloud-sql-migration.md) for the restore rehearsal.
+Do not add the Cloud SQL URL as the latest `api-database-url` version until the
+final write freeze and cutover are explicitly approved.
 
 The frontend uses Direct VPC egress for private ranges and calls
 `http://api.internal.getphrasely.com`. It sends a Google-signed ID token in

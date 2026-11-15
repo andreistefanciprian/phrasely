@@ -25,6 +25,12 @@ make output TF_TARGET=google/secrets
 
 Apply this root before `google/cloud-run-api`.
 
+`api-cloud-sql-validation-database-url` is deliberately separate from
+`api-database-url`. Restore rehearsals use the validation secret while the
+production API continues to resolve its Railway connection from
+`api-database-url`; adding a validation value therefore cannot redirect a new
+Cloud Run instance before cutover.
+
 ## Add or rotate values
 
 Add the first version of each required secret outside Terraform:

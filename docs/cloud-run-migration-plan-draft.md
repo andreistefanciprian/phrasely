@@ -147,7 +147,7 @@ References:
 
 `feat(infra): provision Cloud SQL for PostgreSQL`
 
-- Provision PostgreSQL 17 with private networking, backups, and deletion
+- Provision PostgreSQL 18 with private networking, backups, and deletion
   protection.
 - Reuse the Private Service Access connection created by the network
   foundation; do not create a second VPC or peering range.
