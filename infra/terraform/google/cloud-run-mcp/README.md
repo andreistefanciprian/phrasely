@@ -35,6 +35,25 @@ make apply TF_TARGET=google/cloud-run-mcp
 make output TF_TARGET=google/cloud-run-mcp
 ```
 
+## Configure GitHub Actions
+
+After applying the Terraform root, configure the service name used by the MCP
+deployment workflow:
+
+```sh
+gh variable set GCP_MCP_CLOUD_RUN_SERVICE --body "mcp"
+```
+
+The existing Google Cloud, Workload Identity, deployer service account, and
+Artifact Registry variables are reused. The complete repository-variable setup
+is documented in [`docs/cloud-run.md`](../../../../docs/cloud-run.md#github-repository-variables).
+
+Do not run or rerun the MCP deployment workflow before this Terraform root has
+created the service. `gcloud run services update` can otherwise attempt to
+create it with the default Compute Engine service account, which the scoped
+GitHub deployer cannot impersonate. Terraform creates the dedicated `mcp-run`
+identity and grants the deployer permission to use it.
+
 After the service exists, apply `private-service-routing` to add its serverless
 NEG and `mcp.getphrasely.com` host route. This root does not create a public
 Cloudflare route; PR 5 connects that route through Cloudflare Tunnel.

@@ -92,14 +92,45 @@ GAR_REGISTRY
 GAR_REPOSITORY
 ```
 
-List their configured values with:
+Configure every variable before running a publish or deployment workflow.
+Replace the three Terraform output placeholders with values from the named
+roots:
+
+```sh
+gh variable set GCP_PROJECT_ID --body "YOUR_GCP_PROJECT_ID"
+gh variable set GCP_REGION --body "australia-southeast1"
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER \
+  --body "ARTIFACT_REGISTRY_WORKLOAD_IDENTITY_PROVIDER_OUTPUT"
+gh variable set GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT \
+  --body "CLOUD_RUN_DEPLOYMENT_DEPLOYER_SERVICE_ACCOUNT_OUTPUT"
+
+gh variable set GCP_FRONTEND_CLOUD_RUN_SERVICE --body "frontend"
+gh variable set GCP_API_CLOUD_RUN_SERVICE --body "api"
+gh variable set GCP_MCP_CLOUD_RUN_SERVICE --body "mcp"
+
+gh variable set GAR_REGISTRY \
+  --body "ARTIFACT_REGISTRY_DOCKER_REGISTRY_OUTPUT"
+gh variable set GAR_REPOSITORY --body "phrasely"
+```
+
+`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GAR_REGISTRY` come from the
+`workload_identity_provider` and `docker_registry` outputs of the
+`artifact-registry` root. `GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT` comes from
+the `deployer_service_account` output of the `cloud-run-deployment` root. The
+three service-name values must match their corresponding Terraform
+`service_name` values.
+
+Service-name variables only tell deployment workflows which existing service
+to update; they do not provision services. Apply each Cloud Run Terraform root
+before running its deployment workflow. In particular, apply `cloud-run-mcp`
+before the first MCP deployment so Terraform creates the dedicated `mcp-run`
+runtime identity and its scoped impersonation grant.
+
+List and verify the configured values with:
 
 ```sh
 gh variable list
 ```
-
-`GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT` must be the
-`deployer_service_account` output from the `cloud-run-deployment` Terraform root.
 
 ## Provision or change the service
 
