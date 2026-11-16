@@ -2,19 +2,41 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
+	"sync"
 	"time"
 )
 
 // apiClient calls the private backend API over the internal network,
 // forwarding a caller-supplied JWT — mirrors frontend/api.go's pattern.
 type apiClient struct {
-	baseURL string
-	http    *http.Client
+	baseURL       string
+	http          *http.Client
+	identityToken identityTokenProvider
+}
+
+const cloudRunMetadataIdentityURL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity"
+
+type identityTokenProvider interface {
+	Token(context.Context) (string, error)
+}
+
+type metadataIdentityTokenProvider struct {
+	audience string
+	http     *http.Client
+
+	mu        sync.Mutex
+	token     string
+	expiresAt time.Time
 }
 
 // apiStatusError preserves an unexpected backend status so tool wrappers can
@@ -38,6 +60,99 @@ func newAPIClient(baseURL string) *apiClient {
 		baseURL: baseURL,
 		http:    &http.Client{Timeout: 10 * time.Second},
 	}
+}
+
+func newAuthenticatedAPIClient(baseURL, audience string) *apiClient {
+	client := newAPIClient(baseURL)
+	if audience != "" {
+		client.identityToken = &metadataIdentityTokenProvider{
+			audience: audience,
+			http:     &http.Client{Timeout: 5 * time.Second},
+		}
+	}
+	return client
+}
+
+func (p *metadataIdentityTokenProvider) Token(ctx context.Context) (string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if p.token != "" && time.Now().Add(5*time.Minute).Before(p.expiresAt) {
+		return p.token, nil
+	}
+
+	endpoint, err := url.Parse(cloudRunMetadataIdentityURL)
+	if err != nil {
+		return "", fmt.Errorf("parse metadata identity URL: %w", err)
+	}
+	query := endpoint.Query()
+	query.Set("audience", p.audience)
+	query.Set("format", "full")
+	endpoint.RawQuery = query.Encode()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	if err != nil {
+		return "", fmt.Errorf("create identity token request: %w", err)
+	}
+	req.Header.Set("Metadata-Flavor", "Google")
+
+	resp, err := p.http.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("fetch identity token: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("fetch identity token: metadata server returned %d", resp.StatusCode)
+	}
+
+	tokenBytes, err := io.ReadAll(io.LimitReader(resp.Body, 16<<10))
+	if err != nil {
+		return "", fmt.Errorf("read identity token: %w", err)
+	}
+	token := strings.TrimSpace(string(tokenBytes))
+	expiresAt, err := identityTokenExpiry(token)
+	if err != nil {
+		return "", err
+	}
+
+	p.token = token
+	p.expiresAt = expiresAt
+	return token, nil
+}
+
+func identityTokenExpiry(token string) (time.Time, error) {
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		return time.Time{}, fmt.Errorf("identity token has invalid JWT structure")
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return time.Time{}, fmt.Errorf("decode identity token payload: %w", err)
+	}
+	var claims struct {
+		ExpiresAt json.Number `json:"exp"`
+	}
+	decoder := json.NewDecoder(strings.NewReader(string(payload)))
+	decoder.UseNumber()
+	if err := decoder.Decode(&claims); err != nil {
+		return time.Time{}, fmt.Errorf("decode identity token claims: %w", err)
+	}
+	expiresUnix, err := strconv.ParseInt(claims.ExpiresAt.String(), 10, 64)
+	if err != nil || expiresUnix <= 0 {
+		return time.Time{}, fmt.Errorf("identity token has invalid expiry")
+	}
+	return time.Unix(expiresUnix, 0), nil
+}
+
+func (c *apiClient) do(req *http.Request) (*http.Response, error) {
+	if c.identityToken != nil {
+		token, err := c.identityToken.Token(req.Context())
+		if err != nil {
+			return nil, fmt.Errorf("get API identity token: %w", err)
+		}
+		req.Header.Set("X-Serverless-Authorization", "Bearer "+token)
+	}
+	return c.http.Do(req)
 }
 
 // PhraseSummary mirrors backend/internal/db.PhraseSummary — lightweight projection
@@ -78,7 +193,7 @@ func (c *apiClient) AddPhrase(jwt string, in AddPhraseRequest) (PhraseSummary, e
 	req.Header.Set("Authorization", "Bearer "+jwt)
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return PhraseSummary{}, fmt.Errorf("add phrase: %w", err)
 	}
@@ -108,7 +223,7 @@ func (c *apiClient) ListPhrasesSummary(jwt, headword string) ([]PhraseSummary, e
 	}
 	req.Header.Set("Authorization", "Bearer "+jwt)
 
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, fmt.Errorf("list phrases summary: %w", err)
 	}
@@ -133,7 +248,7 @@ func (c *apiClient) GetRandomPhrases(jwt string, count int) ([]PhraseSummary, er
 	}
 	req.Header.Set("Authorization", "Bearer "+jwt)
 
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, fmt.Errorf("get random phrases: %w", err)
 	}

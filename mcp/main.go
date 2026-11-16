@@ -61,7 +61,7 @@ func main() {
 		frontendBaseURL = "http://localhost:3000"
 	}
 
-	api := newAPIClient(apiURL)
+	api := newAuthenticatedAPIClient(apiURL, os.Getenv("API_IDENTITY_AUDIENCE"))
 
 	mux := http.NewServeMux()
 

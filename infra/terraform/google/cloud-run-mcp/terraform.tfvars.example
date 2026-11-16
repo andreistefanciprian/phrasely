@@ -1,0 +1,20 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+environment  = "production"
+service_name = "mcp"
+
+# Use an existing immutable MCP image tag from Artifact Registry.
+initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-id/phrasely/mcp:1.0.0"
+
+# Use the deployer_service_account output from google/cloud-run-deployment.
+deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"
+
+terraform_state_bucket          = "your-terraform-state-bucket"
+api_state_prefix                = "google/cloud-run-api"
+private_networking_state_prefix = "google/private-networking"
+
+api_private_hostname = "api.internal.getphrasely.com"
+
+mcp_base_url      = "https://mcp.getphrasely.com"
+frontend_base_url = "https://getphrasely.com"

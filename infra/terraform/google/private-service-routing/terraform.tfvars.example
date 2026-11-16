@@ -4,5 +4,7 @@ region     = "australia-southeast1"
 terraform_state_bucket          = "your-terraform-state-bucket"
 api_state_prefix                = "google/cloud-run-api"
 private_networking_state_prefix = "google/private-networking"
+mcp_state_prefix                = "google/cloud-run-mcp"
 
 api_private_hostname = "api.internal.getphrasely.com"
+mcp_hostname         = "mcp.getphrasely.com"
