@@ -143,7 +143,7 @@ func proxyToBackend(w http.ResponseWriter, r *http.Request, api *apiClient, back
 		req.Header.Set("Content-Type", ct)
 	}
 
-	resp, err := api.http.Do(req)
+	resp, err := api.do(req)
 	if err != nil {
 		slog.Error("oauth: proxy: backend unavailable", "path", backendPath, "error", err)
 		http.Error(w, "backend unavailable", http.StatusBadGateway)

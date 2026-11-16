@@ -165,11 +165,14 @@ References:
   frontend.
 - Add Artifact Registry publish and Cloud Run deployment workflows.
 - Add an MCP serverless NEG and internal load-balancer host route.
-- Add a staging Cloudflare route.
+- Prepare the internal load-balancer host route; add the public or staging
+  Cloudflare route with the Tunnel connector in PR 5.
 - Test OAuth discovery, registration, authorization, token exchange, refresh,
-  revocation, MCP initialization, tools, and the inline UI.
-- Ensure Cloudflare does not cache or challenge MCP and OAuth routes and
-  preserves `Authorization` and `WWW-Authenticate` headers.
+  revocation, MCP initialization, tools, and the inline UI from a VPC-reachable
+  validation client. Repeat the public end-to-end checks after PR 5 adds the
+  tunnel.
+- In PR 5, ensure Cloudflare does not cache or challenge MCP and OAuth routes
+  and preserves `Authorization` and `WWW-Authenticate` headers.
 
 ### PR 4: Phrase Digest as a Cloud Run Job
 

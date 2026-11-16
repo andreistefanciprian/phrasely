@@ -25,8 +25,20 @@ variable "private_networking_state_prefix" {
   default     = "google/private-networking"
 }
 
+variable "mcp_state_prefix" {
+  description = "GCS prefix of the cloud-run-mcp Terraform state."
+  type        = string
+  default     = "google/cloud-run-mcp"
+}
+
 variable "api_private_hostname" {
   description = "Private API hostname without a trailing dot."
   type        = string
   default     = "api.internal.getphrasely.com"
+}
+
+variable "mcp_hostname" {
+  description = "Public MCP hostname routed internally by host header."
+  type        = string
+  default     = "mcp.getphrasely.com"
 }

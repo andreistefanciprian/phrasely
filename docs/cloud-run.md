@@ -1,12 +1,13 @@
 # Cloud Run deployments
 
-This guide explains how the frontend and private API Cloud Run services are
-provisioned, released, and verified.
+This guide explains how the frontend, private API, and private MCP Cloud Run
+services are provisioned, released, and verified.
 
 ## Current scope
 
 Cloud Run currently hosts validation deployments of the frontend and private
-API. Railway still receives production traffic.
+API, with MCP prepared as the next validation deployment. Railway still
+receives production traffic.
 
 The repository can provision a shared VPC and regional internal Application
 Load Balancer for private frontend-to-API traffic. The API uses internal-only
@@ -25,6 +26,7 @@ API-backed features will not work in the validation deployment.
 | Revisions, instances, and traffic execution | Cloud Run |
 | API secrets and secret versions | Operator / separate secrets configuration |
 | API runtime access to named secrets | Terraform |
+| MCP service, runtime identity, private API access, and scaling | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
 | Cloud SQL instance, database, backups, and deletion protection | Terraform |
@@ -36,6 +38,7 @@ Terraform lives in:
 - `infra/terraform/google/secrets` — Secret Manager containers without secret values or versions
 - `infra/terraform/google/cloud-run-frontend` — frontend service and runtime identity
 - `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
+- `infra/terraform/google/cloud-run-mcp` — private MCP service, runtime identity, and API invocation access
 - `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
 - `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
@@ -65,6 +68,9 @@ Run executes the API startup probe internally; the workflow then uses the Cloud
 Run control plane to require the newest revision to be ready and confirm that it
 uses the requested versioned image.
 
+MCP releases use the same control-plane verification as the API because MCP
+also has internal-only ingress.
+
 The publish and deploy workflows normally run as reusable jobs inside the
 **Release Please** workflow run. GitHub therefore shows
 `deploy_frontend_cloud_run / deploy` in the parent run. The standalone deploy
@@ -81,6 +87,7 @@ GCP_WORKLOAD_IDENTITY_PROVIDER
 GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT
 GCP_FRONTEND_CLOUD_RUN_SERVICE
 GCP_API_CLOUD_RUN_SERVICE
+GCP_MCP_CLOUD_RUN_SERVICE
 GAR_REGISTRY
 GAR_REPOSITORY
 ```
@@ -97,9 +104,9 @@ gh variable list
 ## Provision or change the service
 
 Apply the deployment identity, secret containers, and network foundation before
-the services. The API service must exist before its serverless NEG and routing
-can be created. From
-`infra/terraform`:
+the services. The API and MCP services must exist before their serverless NEGs
+and routing can be created. Publish a versioned MCP image containing
+workload-token injection before applying the MCP root. From `infra/terraform`:
 
 ```sh
 make init  TF_TARGET=google/cloud-run-deployment
@@ -134,6 +141,11 @@ make check TF_TARGET=google/cloud-run-api
 make plan  TF_TARGET=google/cloud-run-api
 make apply TF_TARGET=google/cloud-run-api
 
+make init  TF_TARGET=google/cloud-run-mcp
+make check TF_TARGET=google/cloud-run-mcp
+make plan  TF_TARGET=google/cloud-run-mcp
+make apply TF_TARGET=google/cloud-run-mcp
+
 make init  TF_TARGET=google/private-service-routing
 make check TF_TARGET=google/private-service-routing
 make plan  TF_TARGET=google/private-service-routing
@@ -156,9 +168,9 @@ make plan  TF_TARGET=google/cloud-run-frontend
 make apply TF_TARGET=google/cloud-run-frontend
 ```
 
-The apply order is network foundation, API, private service routing, then
+The apply order is network foundation, API, MCP, private service routing, then
 the compatible frontend image deployment, then the frontend Terraform root.
-The routing root reads the network and API details from remote state. The
+The routing root reads the network, API, and MCP details from remote state. The
 frontend reads the network, routing, and API outputs from remote state and
 creates its scoped API invoker grant. The remote-state bucket name is supplied
 explicitly because Terraform does not expose the active backend configuration
@@ -190,6 +202,10 @@ Review every plan before applying it. Use a versioned image tag for
 [`google/secrets` runbook](../infra/terraform/google/secrets/README.md) for
 optional integration secrets and rotation.
 
+The routing apply adds the MCP serverless NEG only after the MCP service
+exists. It does not create public MCP DNS or a Cloudflare route. PR 5 supplies
+the Cloudflare Tunnel connector and public route.
+
 ## Manual rebuild or redeploy
 
 Normal releases should use the release flow above. The workflows also support
@@ -200,6 +216,8 @@ manual recovery:
 - **Deploy frontend to Cloud Run** takes an image version that already exists in
   Artifact Registry.
 - **Deploy API to Cloud Run** takes an API image version that already exists in
+  Artifact Registry.
+- **Deploy MCP to Cloud Run** takes an MCP image version that already exists in
   Artifact Registry.
 
 Publishing and deploying are separate actions. A successful image build does not
@@ -265,10 +283,21 @@ conditions show whether Cloud Run's internal startup probe succeeded. A normal
 GitHub-hosted runner cannot call the API `/health` endpoint because the service
 uses internal-only ingress.
 
-The API startup probe and matching created/ready revision above are the `/health`
-verification. A GitHub-hosted runner cannot call `/health` through the private
-hostname, and this migration does not add a public diagnostic route solely for
-that purpose.
+The API and MCP startup probes and matching created/ready revisions are their
+`/health` verification. A GitHub-hosted runner cannot call `/health` through
+the private load balancer, and this migration does not add a public diagnostic
+route solely for that purpose.
+
+Before PR 5, test MCP from a VPC-reachable host by sending the
+`mcp.getphrasely.com` Host header to the internal load-balancer address. Verify
+`/health`, both well-known OAuth discovery documents, `/register`, `/token`,
+`/revoke`, MCP initialization, `tools/list`, authenticated collection tools,
+and the embedded UI resource. Confirm API requests contain the workload token
+without replacing the user's OAuth token.
+
+Cloudflare-specific checks are deferred to PR 5: public OAuth and ChatGPT
+end-to-end flows, cache and challenge exclusions, and preservation of
+`Authorization` and `WWW-Authenticate` through the tunnel.
 
 After applying the networking, routing, API, and frontend roots, complete these
 private-path checks from the frontend:
