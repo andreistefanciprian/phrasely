@@ -319,16 +319,19 @@ The API and MCP startup probes and matching created/ready revisions are their
 the private load balancer, and this migration does not add a public diagnostic
 route solely for that purpose.
 
-Before PR 5, test MCP from a VPC-reachable host by sending the
-`mcp.getphrasely.com` Host header to the internal load-balancer address. Verify
-`/health`, both well-known OAuth discovery documents, `/register`, `/token`,
-`/revoke`, MCP initialization, `tools/list`, authenticated collection tools,
-and the embedded UI resource. Confirm API requests contain the workload token
-without replacing the user's OAuth token.
+For the MCP validation deployment, the successful startup probe, matching
+created/ready revision, versioned-image verification, and green release
+workflow complete PR 3's deployment checks. Do not create a temporary VPC
+client solely to exercise the internal load balancer.
 
-Cloudflare-specific checks are deferred to PR 5: public OAuth and ChatGPT
-end-to-end flows, cache and challenge exclusions, and preservation of
-`Authorization` and `WWW-Authenticate` through the tunnel.
+Defer the full MCP path validation until PR 5 adds the real `cloudflared`
+connector. Then verify `/health`, both well-known OAuth discovery documents,
+registration, authorization, token exchange, refresh, revocation, MCP
+initialization, `tools/list`, authenticated collection tools, and the embedded
+UI through `mcp.getphrasely.com`. Also confirm Cloudflare does not cache or
+challenge MCP and OAuth routes, preserves `Authorization` and
+`WWW-Authenticate`, and that MCP-to-API requests preserve the user's OAuth
+token while adding the Google workload token.
 
 After applying the networking, routing, API, and frontend roots, complete these
 private-path checks from the frontend:
