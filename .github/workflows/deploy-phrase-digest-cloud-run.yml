@@ -1,0 +1,73 @@
+name: Deploy Phrase Digest to Cloud Run
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Backend release version without the backend-v prefix
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing Phrase Digest image version to deploy
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-phrase-digest-cloud-run
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.GAR_REGISTRY }}/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/phrase-digest
+  JOB: ${{ vars.GCP_PHRASE_DIGEST_CLOUD_RUN_JOB }}
+  REGION: ${{ vars.GCP_REGION }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Deploy versioned image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          gcloud run jobs update "$JOB" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="$REGION" \
+            --image="$IMAGE:$VERSION" \
+            --quiet
+
+      - name: Verify ready job and image
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          JOB_JSON="$(gcloud run jobs describe "$JOB" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --region="$REGION" \
+            --format=json)"
+          READY="$(jq -r '([.status.conditions[]? | select(.type == "Ready")][0] | .state // .status) // .terminalCondition.state // empty' <<<"$JOB_JSON")"
+          if [ "$READY" != "CONDITION_SUCCEEDED" ] && [ "$READY" != "True" ]; then
+            echo "Cloud Run job is not ready: state=${READY:-missing}"
+            exit 1
+          fi
+
+          DEPLOYED_IMAGE="$(jq -r '.spec.template.spec.template.spec.containers[0].image // .template.template.containers[0].image // empty' <<<"$JOB_JSON")"
+          EXPECTED_IMAGE="$IMAGE:$VERSION"
+          if [ "$DEPLOYED_IMAGE" != "$EXPECTED_IMAGE" ]; then
+            echo "Expected Phrase Digest image $EXPECTED_IMAGE, got ${DEPLOYED_IMAGE:-missing}"
+            exit 1
+          fi
