@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.12.2...mcp-v0.13.0) (2026-11-16)
+
+
+### Features
+
+* **infra:** deploy MCP service to Cloud Run ([99f43db](https://github.com/andreistefanciprian/phrasely/commit/99f43db53b592640f15828c873b6c385ef1e9fae))
+
 ## [0.12.2](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.12.1...mcp-v0.12.2) (2026-11-07)
 
 
