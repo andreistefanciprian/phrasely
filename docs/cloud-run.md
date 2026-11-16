@@ -1,13 +1,14 @@
 # Cloud Run deployments
 
-This guide explains how the frontend, private API, and private MCP Cloud Run
-services are provisioned, released, and verified.
+This guide explains how the frontend, private API, private MCP service, and
+Phrase Digest Cloud Run Job are provisioned, released, and verified.
 
 ## Current scope
 
-Cloud Run currently hosts validation deployments of the frontend and private
-API, with MCP prepared as the next validation deployment. Railway still
-receives production traffic.
+Cloud Run currently hosts validation deployments of the frontend, private API,
+and private MCP service. MCP `0.13.0` is deployed and its release workflow is
+green; full path validation remains deferred until PR 5 adds Cloudflare Tunnel.
+Railway still receives production traffic.
 
 The repository can provision a shared VPC and regional internal Application
 Load Balancer for private frontend-to-API traffic. The API uses internal-only
@@ -27,6 +28,7 @@ API-backed features will not work in the validation deployment.
 | API secrets and secret versions | Operator / separate secrets configuration |
 | API runtime access to named secrets | Terraform |
 | MCP service, runtime identity, private API access, and scaling | Terraform |
+| Phrase Digest Job, runtime identity, exact secret access, and paused schedule | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
 | Cloud SQL instance, database, backups, and deletion protection | Terraform |
@@ -39,6 +41,7 @@ Terraform lives in:
 - `infra/terraform/google/cloud-run-frontend` — frontend service and runtime identity
 - `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
 - `infra/terraform/google/cloud-run-mcp` — private MCP service, runtime identity, and API invocation access
+- `infra/terraform/google/cloud-run-phrase-digest` — one-shot worker Job, dedicated identities, and paused Scheduler trigger
 - `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
 - `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
@@ -71,6 +74,11 @@ uses the requested versioned image.
 MCP releases use the same control-plane verification as the API because MCP
 also has internal-only ingress.
 
+Phrase Digest uses the backend release version. The backend release publishes
+the one-shot worker image, then updates the existing Cloud Run Job to that
+versioned image. Deployment verifies the Job configuration through the control
+plane but never executes it; an execution can send real email.
+
 The publish and deploy workflows normally run as reusable jobs inside the
 **Release Please** workflow run. GitHub therefore shows
 `deploy_frontend_cloud_run / deploy` in the parent run. The standalone deploy
@@ -88,6 +96,7 @@ GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT
 GCP_FRONTEND_CLOUD_RUN_SERVICE
 GCP_API_CLOUD_RUN_SERVICE
 GCP_MCP_CLOUD_RUN_SERVICE
+GCP_PHRASE_DIGEST_CLOUD_RUN_JOB
 GAR_REGISTRY
 GAR_REPOSITORY
 ```
@@ -107,6 +116,7 @@ gh variable set GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT \
 gh variable set GCP_FRONTEND_CLOUD_RUN_SERVICE --body "frontend"
 gh variable set GCP_API_CLOUD_RUN_SERVICE --body "api"
 gh variable set GCP_MCP_CLOUD_RUN_SERVICE --body "mcp"
+gh variable set GCP_PHRASE_DIGEST_CLOUD_RUN_JOB --body "phrase-digest"
 
 gh variable set GAR_REGISTRY \
   --body "ARTIFACT_REGISTRY_DOCKER_REGISTRY_OUTPUT"
@@ -117,14 +127,16 @@ gh variable set GAR_REPOSITORY --body "phrasely"
 `workload_identity_provider` and `docker_registry` outputs of the
 `artifact-registry` root. `GCP_CLOUD_RUN_DEPLOYER_SERVICE_ACCOUNT` comes from
 the `deployer_service_account` output of the `cloud-run-deployment` root. The
-three service-name values must match their corresponding Terraform
-`service_name` values.
+three service-name values and Phrase Digest job name must match their
+corresponding Terraform values.
 
 Service-name variables only tell deployment workflows which existing service
 to update; they do not provision services. Apply each Cloud Run Terraform root
 before running its deployment workflow. In particular, apply `cloud-run-mcp`
 before the first MCP deployment so Terraform creates the dedicated `mcp-run`
 runtime identity and its scoped impersonation grant.
+Apply `cloud-run-phrase-digest` before its first deployment workflow so the
+dedicated runtime identity and Job already exist.
 
 List and verify the configured values with:
 
@@ -177,6 +189,12 @@ make check TF_TARGET=google/cloud-run-mcp
 make plan  TF_TARGET=google/cloud-run-mcp
 make apply TF_TARGET=google/cloud-run-mcp
 
+make init  TF_TARGET=google/cloud-run-phrase-digest
+make check TF_TARGET=google/cloud-run-phrase-digest
+make plan  TF_TARGET=google/cloud-run-phrase-digest
+# Confirm the Scheduler is paused and secret IAM is limited to the two named secrets.
+make apply TF_TARGET=google/cloud-run-phrase-digest
+
 make init  TF_TARGET=google/private-service-routing
 make check TF_TARGET=google/private-service-routing
 make plan  TF_TARGET=google/private-service-routing
@@ -214,6 +232,14 @@ API's `DATABASE_URL`. Keep production on Railway while following
 Do not add the Cloud SQL URL as the latest `api-database-url` version until the
 final write freeze and cutover are explicitly approved.
 
+The Phrase Digest root reads the existing application VPC and subnet from
+remote state. It uses `PRIVATE_RANGES_ONLY` Direct VPC egress so the same Job
+can reach private-IP Cloud SQL after cutover without routing public Resend
+traffic through the VPC. The Job deliberately reuses `api-database-url` and
+`api-resend-api-key`, but its dedicated runtime identity can access only those
+two secret containers. Confirm the live Railway cron expression before apply;
+the Scheduler is created paused regardless and PR 6 owns enabling it.
+
 The frontend uses Direct VPC egress for private ranges and calls
 `http://api.internal.getphrasely.com`. It sends a Google-signed ID token in
 `X-Serverless-Authorization`; the existing Phrasely JWT remains in
@@ -250,9 +276,14 @@ manual recovery:
   Artifact Registry.
 - **Deploy MCP to Cloud Run** takes an MCP image version that already exists in
   Artifact Registry.
+- **Deploy Phrase Digest to Cloud Run** takes a backend image version that
+  already exists in Artifact Registry.
 
 Publishing and deploying are separate actions. A successful image build does not
 deploy anything when the publish workflow is started manually.
+
+Deploying Phrase Digest changes only the Job image. It does not start an
+execution.
 
 ## Verify a deployment
 
@@ -332,6 +363,24 @@ UI through `mcp.getphrasely.com`. Also confirm Cloudflare does not cache or
 challenge MCP and OAuth routes, preserves `Authorization` and
 `WWW-Authenticate`, and that MCP-to-API requests preserve the user's OAuth
 token while adding the Google workload token.
+
+For Phrase Digest, verify the configured Job without executing it:
+
+```sh
+gcloud run jobs describe phrase-digest \
+  --project="$GCP_PROJECT_ID" \
+  --region="australia-southeast1"
+
+gcloud scheduler jobs describe phrase-digest \
+  --project="$GCP_PROJECT_ID" \
+  --location="australia-southeast1"
+```
+
+Confirm the image has an explicit backend version, the Job uses
+`phrase-digest-run`, Direct VPC egress targets the application subnet, and the
+Scheduler state is paused. Manual execution can send real email; follow the
+[`cloud-run-phrase-digest` runbook](../infra/terraform/google/cloud-run-phrase-digest/README.md#manual-execution)
+for execution and delivery verification.
 
 After applying the networking, routing, API, and frontend roots, complete these
 private-path checks from the frontend:

@@ -1,0 +1,26 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+
+environment = "production"
+job_name   = "phrase-digest"
+
+# Use an existing immutable Phrase Digest image tag from Artifact Registry.
+initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-id/phrasely/phrase-digest:0.13.3"
+
+# Use the deployer_service_account output from google/cloud-run-deployment.
+deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"
+
+# Read the shared VPC and application subnet from the existing remote state.
+terraform_state_bucket = "your-terraform-state-bucket"
+
+# The worker deliberately shares these values with the API. Its dedicated
+# runtime identity receives access to only these two secret containers.
+database_url_secret_id    = "api-database-url"
+resend_api_key_secret_id  = "api-resend-api-key"
+email_from                = "Phrasely <hello@getphrasely.com>"
+log_level                 = "INFO"
+
+# Confirm the live Railway cron expression before apply. The trigger is always
+# created paused; PR 6 controls when it is enabled.
+scheduler_schedule  = "0 7 * * *"
+scheduler_time_zone = "Australia/Adelaide"

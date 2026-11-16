@@ -81,6 +81,16 @@ jobs:
       ref: ${{ needs.release_please.outputs.backend_sha }}
       version: ${{ needs.release_please.outputs.backend_version }}
 
+  deploy_phrase_digest_cloud_run:
+    needs: [release_please, publish_phrase_digest_image]
+    if: ${{ needs.release_please.outputs.backend_release_created == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-phrase-digest-cloud-run.yml
+    with:
+      version: ${{ needs.release_please.outputs.backend_version }}
+
   publish_mcp_image:
     needs: release_please
     if: ${{ needs.release_please.outputs.mcp_release_created == 'true' }}

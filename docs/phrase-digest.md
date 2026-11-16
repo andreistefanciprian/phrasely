@@ -1,12 +1,14 @@
 # Phrase Digest
 
 A one-shot Go binary (`backend/cmd/send-phrase-digest`) that emails each opted-in user
-one random phrase from their collection. Run timing is controlled by the Railway cron schedule.
+one random phrase from their collection. Railway remains the production
+scheduler during migration; Cloud Scheduler is provisioned paused until the
+PR 6 cutover.
 
 ## Architecture
 
 ```
-Railway cron (configured schedule)
+Railway cron (production) / Cloud Scheduler (paused)
         │
         ▼
 ┌─────────────────────┐
@@ -39,9 +41,9 @@ runs goose migrations — the worker assumes the schema is already up to date.
 5. Sends the email via Resend (or logs to stdout in dev).
 6. Writes `last_sent_at = now` to `digest_preferences`.
 
-The worker no longer enforces a fixed UTC hour in code. Railway is the source of truth
-for when runs happen; the worker only decides who is due based on `last_sent_at` and
-frequency thresholds.
+The worker no longer enforces a fixed UTC hour in code. The active external
+scheduler is the source of truth for when runs happen; the worker only decides
+who is due based on `last_sent_at` and frequency thresholds.
 
 ## User settings
 
@@ -97,3 +99,27 @@ Without `RESEND_API_KEY` set in `.env`, emails are logged to stdout — no real 
 
 The worker shares `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM` with the API service —
 reference them from the shared Railway environment rather than duplicating values.
+
+## Cloud Run migration
+
+PR 4 provisions the existing image as a Cloud Run Job without changing its
+one-shot behavior. The Job has one task, no retries, no HTTP server, no serving
+URL, and no load-balancer or DNS resources.
+
+- `phrase-digest-run` is the dedicated runtime identity.
+- It can read only `api-database-url` and `api-resend-api-key`.
+- `EMAIL_FROM` and `LOG_LEVEL` are plain Job environment variables.
+- Direct VPC egress for private ranges lets the Job reach private-IP Cloud SQL
+  after cutover while public Resend requests use normal internet egress.
+- A separate `phrase-digest-scheduler` identity can invoke only this Job.
+- The Cloud Scheduler trigger is initially paused and remains so until PR 6.
+
+The worker and API deliberately share the database secret so they cannot be
+redirected to independent writable databases during migration. Before Cloud
+SQL cutover, that secret continues to contain the Railway production URL.
+
+Backend releases publish `phrase-digest:<backend-version>` and update the
+existing Job to that image. Deployment does not execute the Job because an
+execution can send real email. See the
+[`cloud-run-phrase-digest` runbook](../infra/terraform/google/cloud-run-phrase-digest/README.md)
+for provisioning, manual execution, and delivery verification.
