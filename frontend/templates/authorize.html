@@ -57,12 +57,11 @@
   }
 
   .permissions li {
-    font-size: 0.9rem;
     color: var(--navy);
-    padding: 0.3rem 0;
+    padding: 0.45rem 0;
     display: flex;
-    align-items: center;
-    gap: 0.5rem;
+    align-items: flex-start;
+    gap: 0.65rem;
   }
 
   .permissions li::before {
@@ -70,6 +69,24 @@
     color: var(--teal);
     font-weight: 700;
     flex-shrink: 0;
+    margin-top: 0.05rem;
+  }
+
+  .permissions strong,
+  .permissions span {
+    display: block;
+  }
+
+  .permissions strong {
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .permissions span {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    margin-top: 0.15rem;
   }
 
   .actions {
@@ -101,8 +118,18 @@
   <div class="permissions">
     <p>This will allow ChatGPT to:</p>
     <ul>
-      <li>Read phrases and headwords from your collection</li>
-      <li>Add curated phrases, including notes and dictionary links</li>
+      <li>
+        <div>
+          <strong>Read your collection</strong>
+          <span>Phrases, headwords, meanings, and examples</span>
+        </div>
+      </li>
+      <li>
+        <div>
+          <strong>Save entries you choose</strong>
+          <span>New phrases with usage notes and dictionary links</span>
+        </div>
+      </li>
     </ul>
   </div>
 
