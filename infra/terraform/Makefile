@@ -1,9 +1,9 @@
-TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio google/foundation google/artifact-registry google/secrets google/cloud-run-deployment google/cloud-run-frontend google/cloud-run-api google/cloud-run-mcp google/cloud-run-phrase-digest google/private-networking google/private-service-routing google/cloud-sql
+TF_TARGETS := cloudflare/r2-private-audio cloudflare/r2-public-audio cloudflare/tunnel cloudflare/public-routing google/foundation google/artifact-registry google/secrets google/cloud-run-deployment google/cloud-run-frontend google/cloud-run-api google/cloud-run-mcp google/cloud-run-phrase-digest google/cloudflared-connector google/private-networking google/private-service-routing google/cloud-sql
 TF_PLAN_FILE ?= $(notdir $(TF_TARGET)).tfplan
 TF := TF_TARGET=$(TF_TARGET) docker compose run --rm terraform
 TF_INIT_ARGS :=
 
-ifneq ($(filter $(TF_TARGET),google/foundation google/artifact-registry google/secrets google/cloud-run-deployment google/cloud-run-frontend google/cloud-run-api google/cloud-run-mcp google/cloud-run-phrase-digest google/private-networking google/private-service-routing google/cloud-sql),)
+ifneq ($(filter $(TF_TARGET),cloudflare/tunnel cloudflare/public-routing google/foundation google/artifact-registry google/secrets google/cloud-run-deployment google/cloud-run-frontend google/cloud-run-api google/cloud-run-mcp google/cloud-run-phrase-digest google/cloudflared-connector google/private-networking google/private-service-routing google/cloud-sql),)
 TF_INIT_ARGS := -backend-config=backend.hcl
 endif
 

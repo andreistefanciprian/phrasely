@@ -25,6 +25,15 @@ data "terraform_remote_state" "mcp" {
   }
 }
 
+data "terraform_remote_state" "frontend" {
+  backend = "gcs"
+
+  config = {
+    bucket = var.terraform_state_bucket
+    prefix = var.frontend_state_prefix
+  }
+}
+
 resource "google_compute_address" "load_balancer" {
   project      = var.project_id
   name         = "phrasely-internal-lb"
@@ -89,6 +98,34 @@ resource "google_compute_region_backend_service" "mcp" {
   }
 }
 
+resource "google_compute_region_network_endpoint_group" "frontend" {
+  project               = var.project_id
+  name                  = "frontend-serverless-neg"
+  region                = var.region
+  network_endpoint_type = "SERVERLESS"
+
+  cloud_run {
+    service = data.terraform_remote_state.frontend.outputs.service_name
+  }
+}
+
+resource "google_compute_region_backend_service" "frontend" {
+  project               = var.project_id
+  name                  = "frontend-internal"
+  region                = var.region
+  protocol              = "HTTP"
+  load_balancing_scheme = "INTERNAL_MANAGED"
+
+  backend {
+    group = google_compute_region_network_endpoint_group.frontend.id
+  }
+
+  log_config {
+    enable      = true
+    sample_rate = 1
+  }
+}
+
 resource "google_compute_region_url_map" "private" {
   project         = var.project_id
   name            = "phrasely-internal"
@@ -105,6 +142,11 @@ resource "google_compute_region_url_map" "private" {
     path_matcher = "mcp"
   }
 
+  host_rule {
+    hosts        = [var.frontend_hostname]
+    path_matcher = "frontend"
+  }
+
   path_matcher {
     name            = "api"
     default_service = google_compute_region_backend_service.api.id
@@ -114,6 +156,11 @@ resource "google_compute_region_url_map" "private" {
   path_matcher {
     name            = "mcp"
     default_service = google_compute_region_backend_service.mcp.id
+  }
+
+  path_matcher {
+    name            = "frontend"
+    default_service = google_compute_region_backend_service.frontend.id
   }
 }
 

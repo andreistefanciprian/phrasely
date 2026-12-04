@@ -55,10 +55,15 @@ variable "private_networking_state_prefix" {
   default     = "google/private-networking"
 }
 
-variable "private_service_routing_state_prefix" {
-  description = "GCS prefix of the private-service-routing Terraform state."
+variable "api_private_hostname" {
+  description = "Private API hostname resolved through the VPC-only Cloud DNS zone."
   type        = string
-  default     = "google/private-service-routing"
+  default     = "api.internal.getphrasely.com"
+
+  validation {
+    condition     = can(regex("^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$", var.api_private_hostname))
+    error_message = "api_private_hostname must be a lowercase fully qualified hostname."
+  }
 }
 
 variable "audio_public_base_url" {

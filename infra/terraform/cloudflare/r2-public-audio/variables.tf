@@ -55,3 +55,15 @@ variable "edge_ttl_seconds" {
     error_message = "edge_ttl_seconds must be a positive whole number."
   }
 }
+
+variable "mcp_hostname" {
+  description = "MCP hostname that must never be cached."
+  type        = string
+  default     = "mcp.getphrasely.com"
+}
+
+variable "frontend_hostname" {
+  description = "Frontend hostname containing the OAuth authorization endpoint."
+  type        = string
+  default     = "getphrasely.com"
+}

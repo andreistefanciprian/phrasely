@@ -35,3 +35,16 @@ variable "api_secret_ids" {
     error_message = "Every API secret ID must start with api- and contain only lowercase letters, digits, and hyphens."
   }
 }
+
+variable "connector_secret_ids" {
+  description = "Secret Manager container IDs used by infrastructure connectors. Values and versions are managed by their owning roots."
+  type        = set(string)
+  default     = ["cloudflare-tunnel-token"]
+
+  validation {
+    condition = alltrue([
+      for id in var.connector_secret_ids : can(regex("^[a-z0-9][a-z0-9-]+$", id))
+    ])
+    error_message = "Every connector secret ID must contain only lowercase letters, digits, and hyphens."
+  }
+}

@@ -1,7 +1,8 @@
 # Frontend on Cloud Run
 
-Creates the public `frontend` Cloud Run service. Railway continues to receive
-production traffic and remains unchanged.
+Creates the private-ingress `frontend` Cloud Run service. Public traffic reaches
+it only through the internal load balancer and Cloudflare Tunnel. Railway
+remains available as the validation rollback target.
 
 Apply [`cloud-run-deployment`](../cloud-run-deployment/README.md) first. GitHub
 Actions manages the deployed image; Terraform manages the service configuration.
@@ -17,9 +18,9 @@ cp cloud-run-frontend/terraform.tfvars.example cloud-run-frontend/terraform.tfva
 
 Set the state bucket, project, versioned initial image, the
 `deployer_service_account` output from `cloud-run-deployment`, and the remote
-state bucket and prefixes. This root reads the network, subnet, private API
-origin, API service name, and token audience directly from the upstream API,
-private-networking, and private-service-routing states. It also grants its
+state bucket and prefixes. This root reads the network, subnet, API service
+name, and token audience directly from the upstream API and private-networking
+states. It composes the VPC-only API hostname locally and grants its
 runtime identity `roles/run.invoker` on that API.
 
 In Cloud Run, the frontend obtains Google-signed ID tokens from the metadata

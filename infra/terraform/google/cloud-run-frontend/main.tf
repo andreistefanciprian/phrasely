@@ -16,15 +16,6 @@ data "terraform_remote_state" "private_networking" {
   }
 }
 
-data "terraform_remote_state" "private_service_routing" {
-  backend = "gcs"
-
-  config = {
-    bucket = var.terraform_state_bucket
-    prefix = var.private_service_routing_state_prefix
-  }
-}
-
 resource "google_service_account" "frontend_runtime" {
   project      = var.project_id
   account_id   = "frontend-run"
@@ -43,7 +34,7 @@ resource "google_cloud_run_v2_service" "frontend" {
   name                 = var.service_name
   location             = var.region
   deletion_protection  = var.deletion_protection
-  ingress              = "INGRESS_TRAFFIC_ALL"
+  ingress              = "INGRESS_TRAFFIC_INTERNAL_ONLY"
   invoker_iam_disabled = true
 
   labels = {
@@ -85,7 +76,7 @@ resource "google_cloud_run_v2_service" "frontend" {
 
       env {
         name  = "API_HOST"
-        value = data.terraform_remote_state.private_service_routing.outputs.api_private_origin
+        value = "http://${var.api_private_hostname}"
       }
 
       env {

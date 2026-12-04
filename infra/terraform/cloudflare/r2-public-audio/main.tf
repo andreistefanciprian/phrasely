@@ -21,23 +21,35 @@ resource "cloudflare_r2_managed_domain" "landing_audio" {
 
 resource "cloudflare_ruleset" "landing_audio_cache" {
   zone_id     = var.cloudflare_zone_id
-  name        = "Landing audio cache"
-  description = "Caches immutable landing-page audio on its dedicated hostname."
+  name        = "Phrasely cache policy"
+  description = "Caches immutable landing audio and explicitly bypasses cache for MCP and OAuth traffic."
   kind        = "zone"
   phase       = "http_request_cache_settings"
 
-  rules = [{
-    action      = "set_cache_settings"
-    description = "Cache public landing-page audio at the edge"
-    enabled     = true
-    expression  = "(http.host eq \"${var.public_hostname}\")"
-    ref         = "cache_public_landing_audio"
-    action_parameters = {
-      cache = true
-      edge_ttl = {
-        mode    = "override_origin"
-        default = var.edge_ttl_seconds
+  rules = [
+    {
+      action      = "set_cache_settings"
+      description = "Bypass cache for MCP and OAuth traffic"
+      enabled     = true
+      expression  = "(http.host eq \"${var.mcp_hostname}\") or (http.host eq \"${var.frontend_hostname}\" and http.request.uri.path eq \"/authorize\")"
+      ref         = "bypass_mcp_cache"
+      action_parameters = {
+        cache = false
       }
-    }
-  }]
+    },
+    {
+      action      = "set_cache_settings"
+      description = "Cache public landing-page audio at the edge"
+      enabled     = true
+      expression  = "(http.host eq \"${var.public_hostname}\")"
+      ref         = "cache_public_landing_audio"
+      action_parameters = {
+        cache = true
+        edge_ttl = {
+          mode    = "override_origin"
+          default = var.edge_ttl_seconds
+        }
+      }
+    },
+  ]
 }

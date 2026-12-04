@@ -1,6 +1,6 @@
 # Secret Manager containers
 
-Creates the Secret Manager API secret containers used by Phrasely. This root
+Creates the Secret Manager API and connector secret containers used by Phrasely. This root
 does not create secret versions or accept secret values, so sensitive values do
 not enter Terraform configuration or state.
 
@@ -24,6 +24,11 @@ make output TF_TARGET=google/secrets
 ```
 
 Apply this root before `google/cloud-run-api`.
+
+It also creates the `cloudflare-tunnel-token` container. The
+`google/cloudflared-connector` root owns its value through the provider's
+write-only `secret_data_wo` field, so the credential is absent from Terraform
+plans and state.
 
 `api-cloud-sql-validation-database-url` is deliberately separate from
 `api-database-url`. Restore rehearsals use the validation secret while the
