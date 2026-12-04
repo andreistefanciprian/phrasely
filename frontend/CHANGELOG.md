@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.19.0...frontend-v0.19.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **frontend:** clarify ChatGPT consent permissions ([9c58aae](https://github.com/andreistefanciprian/phrasely/commit/9c58aae656394805f47b211dc51dd51efeb778e2))
+
 ## [0.19.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.18.6...frontend-v0.19.0) (2026-11-15)
 
 
