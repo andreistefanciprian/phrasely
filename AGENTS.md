@@ -153,7 +153,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 
 ## MCP tools
 
-- `list_phrases` — list saved phrases newest first, optionally filtered by headword text
+- `list_phrases` — return complete deduplicated canonical vocabulary with distinct meanings by default; use `format: "full"` for saved examples; optionally filter either format by headword text
 - `sample_phrases` — randomly select saved phrases for review, quizzes, or practice
 - `explore_phrase` — return learning instructions for understanding an expression and generating memorable contexts; never persists data
 - `render_phrase_choices` — display an original-or-personal context, a distinct personal context, and a personal learning connection as three save-ready cards in an optional inline MCP Apps UI; never persists data

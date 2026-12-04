@@ -12,7 +12,7 @@ Treat Phrasely as a language companion, not a passive notebook. Optimize for the
 - `explore_phrase` returns learning instructions for a new word or expression. Call it once for each newly introduced target when the user wants meaning, nuance, correction, comparison, or memorable examples. It never saves data.
 - `render_phrase_choices` presents exactly three save-ready choices: two contexts for the target expression and one learning connection as card 3. Call it once after exploration. It never saves data; every card's Save button calls `add_phrase` itself.
 - `add_phrase` saves one finished entry. Call it only after clear save intent, once per entry the user asked to save.
-- `list_phrases` returns saved phrases newest first, optionally filtered by a case-insensitive partial headword match. Use it for recent phrases, browsing, and headword lookup.
+- `list_phrases` returns the complete, deduplicated canonical vocabulary with distinct contextual meanings by default. Use `format: "full"` for saved examples and structured headwords. Either format can be filtered by a case-insensitive partial headword match.
 - `sample_phrases` returns a random sample for review, quizzes, or speaking practice. Use a count from 1 to 10; do not use it when the user wants recent or complete results.
 
 Do not substitute a different Phrasely tool when the requested capability is unavailable. Phrasely currently has no MCP tool for semantic search, related phrases, editing, or deleting.
@@ -73,10 +73,10 @@ After an observed `add_phrase` success, briefly report the saved phrase and its 
 
 ## Retrieve saved phrases
 
-- Use `list_phrases` without a filter for the collection or recent entries. Results are newest first.
+- Use `list_phrases` without a filter for the complete collection. Its default compact results contain canonical expressions with their distinct contextual meanings, ordered by the newest saved example in which each expression appears.
 - Use `list_phrases` with `headword` for headword lookup. The match is case-insensitive and partial; describe an empty result as no matching saved headword, not proof that the expression never appears anywhere in a phrase.
-- Treat returned phrases as the user's saved wording. Preserve them when summarizing or practising unless the user asks to improve them.
-- The result contains each saved sentence and its structured headwords, including contextual meanings and any dictionary URLs. Do not claim access to notes, IDs, timestamps, or exact save dates.
+- Use `format: "full"` when the user asks to browse saved examples or when their exact saved wording matters. Preserve returned saved wording unless the user asks to improve it.
+- Both formats report `entry_count` for matching saved examples and `unique_expression_count` for the deduplicated canonical vocabulary. Do not claim access to notes, IDs, timestamps, exact save dates, or dictionary URLs.
 - Do not invent pagination, semantic matching, related-phrase ranking, or an exact match when the tool does not provide it.
 
 If the user requests semantic search, related phrases, editing, deletion, or another unavailable collection operation, explain the limitation plainly and offer the closest supported action only when it is genuinely useful.

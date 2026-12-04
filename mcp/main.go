@@ -23,7 +23,7 @@ Include exactly one concise, save-ready teaching connection in the render_phrase
 Phrasely is a private, personal vocabulary companion for understanding, exploring, saving, retrieving, and practising English expressions from real life.
 
 Tools:
-- list_phrases — list the user's Phrasely phrases, newest first, optionally filtered by matching headword text.
+- list_phrases — return the user's complete, deduplicated vocabulary with meanings by default; use full for saved examples and structured headwords. Either format can be filtered by matching headword text.
 - sample_phrases — randomly select compact expression-to-meaning mappings for conversational reinforcement, with saved examples available on request.
 - explore_phrase — return Phrasely's learning instructions for understanding a word or expression and generating memorable contexts; it does not persist data.
 - render_phrase_choices — display an original-or-personal context, a distinct personal context, and a personal learning connection as three saveable cards; it does not persist data.

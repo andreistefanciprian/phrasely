@@ -154,7 +154,7 @@ exchange. An intercepted `code` is useless without the `code_verifier`.
 
 | Tool | Purpose | Backend call |
 |---|---|---|
-| `list_phrases(headword?)` | List the user's saved phrases, optionally filtered by headword | `GET /api/v1/phrases/summary` |
+| `list_phrases(headword?, format?)` | Return compact deduplicated vocabulary with meanings by default, or full saved examples; optionally filter either format by headword | `GET /api/v1/phrases/summary` |
 | `sample_phrases(count?)` | Randomly pick N phrases (1–10) for practice or quizzing | `GET /api/v1/phrases/random` |
 | `explore_phrase(phrase)` | Return learning instructions for understanding an expression and generating memorable contexts — no backend call, no data persisted | — |
 | `render_phrase_choices(choices)` | Render three save-ready cards: an original-or-personal context, a distinct personal context, and a personal learning connection — no backend call, no data persisted | — |

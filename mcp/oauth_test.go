@@ -86,6 +86,36 @@ func TestMCPCurrentProtocolDiscoveryListsTools(t *testing.T) {
 	got := make(map[string]bool, len(tools.Tools))
 	for _, tool := range tools.Tools {
 		got[tool.Name] = true
+		if tool.Name == "list_phrases" {
+			schemaJSON, err := json.Marshal(tool.InputSchema)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var schema struct {
+				Properties map[string]struct {
+					Enum []string `json:"enum"`
+				} `json:"properties"`
+			}
+			if err := json.Unmarshal(schemaJSON, &schema); err != nil {
+				t.Fatal(err)
+			}
+			formatSchema, ok := schema.Properties["format"]
+			if !ok {
+				t.Fatal("list_phrases schema is missing format")
+			}
+			formatJSON, err := json.Marshal(formatSchema.Enum)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(formatJSON) != `["compact","full"]` {
+				t.Errorf("list_phrases format enum = %s, want compact and full", formatJSON)
+			}
+			for _, want := range []string{"complete, deduplicated vocabulary", "distinct contextual meanings", "Use full"} {
+				if !strings.Contains(tool.Description, want) {
+					t.Errorf("list_phrases description does not contain %q: %s", want, tool.Description)
+				}
+			}
+		}
 		if tool.Name == "add_phrase" || tool.Name == "render_phrase_choices" {
 			schema, err := json.Marshal(tool.InputSchema)
 			if err != nil {
