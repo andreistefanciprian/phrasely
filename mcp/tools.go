@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -66,7 +67,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 		Meta:        oauthToolMeta(),
 		Name:        "list_phrases",
 		Title:       "List Phrasely phrases",
-		Description: "List phrases in the user's Phrasely collection, newest first, optionally filtered by matching headword text. Use for recent phrases, browsing, or headword lookup.",
+		InputSchema: listPhrasesInputSchema(),
+		Description: "By default, return the user's complete, deduplicated vocabulary with distinct contextual meanings in compact format, suitable for naturally reinforcing saved expressions during conversation. Use full for saved examples and structured headwords. Optionally filter either format by matching headword text.",
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    true,
 			DestructiveHint: pFalse,
@@ -383,18 +385,38 @@ func samplePhraseOutput(phrases []PhraseSummary, includeExamples bool) []Sampled
 // ListPhrasesInput is the input schema for the list_phrases tool.
 type ListPhrasesInput struct {
 	Headword string `json:"headword,omitempty" jsonschema:"filter phrases to those containing this headword"`
+	Format   string `json:"format,omitempty" jsonschema:"output format: compact (default) returns deduplicated canonical expressions with distinct contextual meanings; full returns saved examples and structured headwords"`
+}
+
+// CompactExpression groups every distinct contextual meaning recorded for one
+// canonical expression. Canonical expressions are ordered by their first
+// appearance in the backend's newest-first phrase list.
+type CompactExpression struct {
+	Expression string   `json:"expression"`
+	Meanings   []string `json:"meanings"`
 }
 
 // ListPhrasesOutput is the output schema for the list_phrases tool.
 type ListPhrasesOutput struct {
-	Total   int             `json:"total"`
-	Phrases []PhraseSummary `json:"phrases"`
+	Format                string               `json:"format"`
+	EntryCount            int                  `json:"entry_count"`
+	UniqueExpressionCount int                  `json:"unique_expression_count"`
+	Expressions           *[]CompactExpression `json:"expressions,omitempty"`
+	Phrases               *[]PhraseSummary     `json:"phrases,omitempty"`
 }
 
 func listPhrasesHandler(api *apiClient) mcp.ToolHandlerFor[ListPhrasesInput, ListPhrasesOutput] {
 	return func(ctx context.Context, req *mcp.CallToolRequest, in ListPhrasesInput) (*mcp.CallToolResult, ListPhrasesOutput, error) {
+		format := in.Format
+		if format == "" {
+			format = "compact"
+		}
+		if format != "compact" && format != "full" {
+			return nil, ListPhrasesOutput{}, fmt.Errorf("format must be compact or full")
+		}
+
 		jwt := requestBearer(req)
-		slog.Debug("tool: list_phrases", "headword", in.Headword)
+		slog.Debug("tool: list_phrases", "headword", in.Headword, "format", format)
 		phrases, err := api.ListPhrasesSummary(jwt, in.Headword)
 		if err != nil {
 			if !isAPIAuthError(err) {
@@ -402,9 +424,78 @@ func listPhrasesHandler(api *apiClient) mcp.ToolHandlerFor[ListPhrasesInput, Lis
 			}
 			return nil, ListPhrasesOutput{}, err
 		}
-		slog.Debug("tool: list_phrases returned", "count", len(phrases))
-		return nil, ListPhrasesOutput{Total: len(phrases), Phrases: phrases}, nil
+		expressions := compactExpressions(phrases)
+		output := ListPhrasesOutput{
+			Format:                format,
+			EntryCount:            len(phrases),
+			UniqueExpressionCount: len(expressions),
+		}
+		if format == "full" {
+			output.Phrases = &phrases
+		} else {
+			output.Expressions = &expressions
+		}
+
+		slog.Debug("tool: list_phrases returned", "entry_count", len(phrases), "unique_expression_count", len(expressions), "format", format)
+		return nil, output, nil
 	}
+}
+
+func listPhrasesInputSchema() *jsonschema.Schema {
+	return &jsonschema.Schema{
+		Type:                 "object",
+		PropertyOrder:        []string{"headword", "format"},
+		AdditionalProperties: &jsonschema.Schema{Not: &jsonschema.Schema{}},
+		Properties: map[string]*jsonschema.Schema{
+			"headword": {
+				Type:        "string",
+				Description: "Filter phrases to those containing this headword.",
+			},
+			"format": {
+				Type:        "string",
+				Description: "Output format. compact is the default and returns deduplicated canonical expressions with distinct contextual meanings; full returns saved examples and structured headwords.",
+				Enum:        []any{"compact", "full"},
+			},
+		},
+	}
+}
+
+func compactExpressions(phrases []PhraseSummary) []CompactExpression {
+	expressions := make([]CompactExpression, 0)
+	indexes := make(map[string]int)
+	meanings := make(map[string]map[string]struct{})
+
+	for _, phrase := range phrases {
+		for _, headword := range phrase.Headwords {
+			expression := strings.TrimSpace(headword.Canonical)
+			if expression == "" {
+				continue
+			}
+
+			index, exists := indexes[expression]
+			if !exists {
+				index = len(expressions)
+				indexes[expression] = index
+				meanings[expression] = make(map[string]struct{})
+				expressions = append(expressions, CompactExpression{
+					Expression: expression,
+					Meanings:   []string{},
+				})
+			}
+
+			meaning := strings.TrimSpace(headword.Meaning)
+			if meaning == "" {
+				continue
+			}
+			if _, duplicate := meanings[expression][meaning]; duplicate {
+				continue
+			}
+			meanings[expression][meaning] = struct{}{}
+			expressions[index].Meanings = append(expressions[index].Meanings, meaning)
+		}
+	}
+
+	return expressions
 }
 
 // AddPhraseInput is the input schema for the add_phrase tool.

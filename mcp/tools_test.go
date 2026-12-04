@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -107,6 +108,167 @@ func TestSamplePhrasesHandlerFormatWiring(t *testing.T) {
 	}
 	if got := rich.Phrases[0].Example; got != "The proposal stood up to scrutiny." {
 		t.Fatalf("with_examples example = %q, want saved sentence", got)
+	}
+}
+
+func TestCompactExpressionsDeduplicatesCanonicalExpressionsAndMeanings(t *testing.T) {
+	phrases := []PhraseSummary{
+		{
+			Phrase: "The proposal stood up to scrutiny.",
+			Headwords: []SummaryHeadword{{
+				Text: "stood up to scrutiny", Canonical: "stand up to scrutiny", Meaning: "remained convincing under examination",
+			}},
+		},
+		{
+			Phrase: "The methodology stood up to scrutiny but fell short of expectations.",
+			Headwords: []SummaryHeadword{
+				{Text: "stood up to scrutiny", Canonical: "stand up to scrutiny", Meaning: "remained convincing under examination"},
+				{Text: "fell short of expectations", Canonical: "fall short of expectations", Meaning: "did not meet the hoped-for standard"},
+			},
+		},
+		{
+			Phrase: "Her argument stands up to scrutiny.",
+			Headwords: []SummaryHeadword{{
+				Text: "stands up to scrutiny", Canonical: "stand up to scrutiny", Meaning: "withstands detailed criticism",
+			}},
+		},
+	}
+
+	got := compactExpressions(phrases)
+	if len(got) != 2 {
+		t.Fatalf("compact expressions = %#v, want 2 unique expressions", got)
+	}
+	if got[0].Expression != "stand up to scrutiny" {
+		t.Fatalf("first expression = %q, want newest-first canonical expression", got[0].Expression)
+	}
+	if len(got[0].Meanings) != 2 || got[0].Meanings[0] != "remained convincing under examination" || got[0].Meanings[1] != "withstands detailed criticism" {
+		t.Fatalf("meanings = %#v, want two distinct meanings in first-seen order", got[0].Meanings)
+	}
+	if got[1].Expression != "fall short of expectations" || len(got[1].Meanings) != 1 {
+		t.Fatalf("second expression = %#v", got[1])
+	}
+}
+
+func TestListPhrasesDefaultsToCompactAndPreservesCounts(t *testing.T) {
+	var requestedHeadword string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requestedHeadword = r.URL.Query().Get("headword")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[
+			{"phrase":"The proposal stood up to scrutiny.","headwords":[{"text":"stood up to scrutiny","canonical":"stand up to scrutiny","meaning":"remained convincing"}]},
+			{"phrase":"Her argument stands up to scrutiny.","headwords":[{"text":"stands up to scrutiny","canonical":"stand up to scrutiny","meaning":"withstands criticism"}]}
+		]`))
+	}))
+	t.Cleanup(server.Close)
+
+	req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: http.Header{
+		"Authorization": []string{"Bearer test-token"},
+	}}}
+	_, output, err := listPhrasesHandler(newAPIClient(server.URL))(context.Background(), req, ListPhrasesInput{Headword: "scrutiny"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if requestedHeadword != "scrutiny" {
+		t.Fatalf("headword query = %q, want scrutiny", requestedHeadword)
+	}
+	if output.Format != "compact" || output.EntryCount != 2 || output.UniqueExpressionCount != 1 {
+		t.Fatalf("compact metadata = %#v", output)
+	}
+	if output.Expressions == nil || len(*output.Expressions) != 1 {
+		t.Fatalf("compact expressions = %#v", output.Expressions)
+	}
+	if output.Phrases != nil {
+		t.Fatalf("compact output unexpectedly included full phrases: %#v", output.Phrases)
+	}
+}
+
+func TestListPhrasesFullPreservesExistingDetailedOutput(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[{"phrase":"The proposal stood up to scrutiny.","headwords":[{"text":"stood up to scrutiny","canonical":"stand up to scrutiny","meaning":"remained convincing"}]}]`))
+	}))
+	t.Cleanup(server.Close)
+
+	req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: http.Header{
+		"Authorization": []string{"Bearer test-token"},
+	}}}
+	_, output, err := listPhrasesHandler(newAPIClient(server.URL))(context.Background(), req, ListPhrasesInput{Format: "full"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if output.Format != "full" || output.EntryCount != 1 || output.UniqueExpressionCount != 1 {
+		t.Fatalf("full metadata = %#v", output)
+	}
+	if output.Phrases == nil || len(*output.Phrases) != 1 || (*output.Phrases)[0].Phrase != "The proposal stood up to scrutiny." {
+		t.Fatalf("full phrases = %#v", output.Phrases)
+	}
+	if output.Expressions != nil {
+		t.Fatalf("full output unexpectedly included compact expressions: %#v", output.Expressions)
+	}
+}
+
+func TestListPhrasesRejectsUnknownFormat(t *testing.T) {
+	_, _, err := listPhrasesHandler(nil)(context.Background(), nil, ListPhrasesInput{Format: "with_meanings"})
+	if err == nil || !strings.Contains(err.Error(), "compact or full") {
+		t.Fatalf("unknown format error = %v", err)
+	}
+}
+
+func TestListPhrasesEmptyCollectionKeepsActiveArray(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	t.Cleanup(server.Close)
+
+	req := &mcp.CallToolRequest{Extra: &mcp.RequestExtra{Header: http.Header{
+		"Authorization": []string{"Bearer test-token"},
+	}}}
+	handler := listPhrasesHandler(newAPIClient(server.URL))
+
+	_, compact, err := handler(context.Background(), req, ListPhrasesInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	compactJSON, err := json.Marshal(compact)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(compactJSON), `"expressions":[]`) || strings.Contains(string(compactJSON), `"phrases"`) {
+		t.Fatalf("empty compact JSON = %s", compactJSON)
+	}
+
+	_, full, err := handler(context.Background(), req, ListPhrasesInput{Format: "full"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fullJSON, err := json.Marshal(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(fullJSON), `"phrases":[]`) || strings.Contains(string(fullJSON), `"expressions"`) {
+		t.Fatalf("empty full JSON = %s", fullJSON)
+	}
+}
+
+func TestCompactExpressionsLargeCollectionIsComplete(t *testing.T) {
+	phrases := make([]PhraseSummary, 471)
+	for i := range phrases {
+		canonical := fmt.Sprintf("expression %03d", i%379)
+		phrases[i] = PhraseSummary{
+			Phrase: fmt.Sprintf("Saved example %03d.", i),
+			Headwords: []SummaryHeadword{{
+				Text: canonical, Canonical: canonical, Meaning: "contextual meaning",
+			}},
+		}
+	}
+
+	got := compactExpressions(phrases)
+	if len(got) != 379 {
+		t.Fatalf("large compact collection returned %d expressions, want 379", len(got))
+	}
+	if got[0].Expression != "expression 000" || got[378].Expression != "expression 378" {
+		t.Fatalf("large compact collection was truncated or reordered: first=%q last=%q", got[0].Expression, got[378].Expression)
 	}
 }
 
