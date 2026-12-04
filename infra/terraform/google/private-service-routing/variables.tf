@@ -31,6 +31,12 @@ variable "mcp_state_prefix" {
   default     = "google/cloud-run-mcp"
 }
 
+variable "frontend_state_prefix" {
+  description = "GCS prefix of the cloud-run-frontend Terraform state."
+  type        = string
+  default     = "google/cloud-run-frontend"
+}
+
 variable "api_private_hostname" {
   description = "Private API hostname without a trailing dot."
   type        = string
@@ -41,4 +47,10 @@ variable "mcp_hostname" {
   description = "Public MCP hostname routed internally by host header."
   type        = string
   default     = "mcp.getphrasely.com"
+}
+
+variable "frontend_hostname" {
+  description = "Public frontend hostname routed internally by host header."
+  type        = string
+  default     = "getphrasely.com"
 }

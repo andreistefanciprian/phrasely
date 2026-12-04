@@ -2,7 +2,7 @@
 .env.landing-audio
 infra/terraform/.env
 infra/terraform/google/.env
-infra/terraform/google/*/backend.hcl
+infra/terraform/*/*/backend.hcl
 .env.backup
 .env.backup.*
 !.env.backup.example

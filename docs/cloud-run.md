@@ -8,7 +8,10 @@ Phrase Digest Cloud Run Job are provisioned, released, and verified.
 Cloud Run currently hosts validation deployments of the frontend, private API,
 and private MCP service. MCP `0.13.0` is deployed and its release workflow is
 green; full path validation remains deferred until PR 5 adds Cloudflare Tunnel.
-Railway still receives production traffic.
+Railway still receives production traffic. PR 5 Terraform defines the
+Cloudflare Tunnel and connector path; follow
+[`cloudflare-tunnel.md`](cloudflare-tunnel.md) for provisioning, validation,
+and rollback.
 
 The repository can provision a shared VPC and regional internal Application
 Load Balancer for private frontend-to-API traffic. The API uses internal-only
@@ -25,12 +28,16 @@ API-backed features will not work in the validation deployment.
 | Frontend image build and push | GitHub Actions |
 | Image deployed to the existing service | GitHub Actions |
 | Revisions, instances, and traffic execution | Cloud Run |
-| API secrets and secret versions | Operator / separate secrets configuration |
+| API and connector secret containers | Terraform |
+| API secret values and versions | Operator / separate secrets configuration |
+| Cloudflare connector token version | Terraform write-only input; value absent from plan and state |
 | API runtime access to named secrets | Terraform |
 | MCP service, runtime identity, private API access, and scaling | Terraform |
 | Phrase Digest Job, runtime identity, exact secret access, and paused schedule | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
+| Cloudflare Tunnel, frontend/MCP public routes, and public DNS records | Terraform |
+| Private connector VM, identity, Secret Manager access, and Cloud NAT | Terraform |
 | Cloud SQL instance, database, backups, and deletion protection | Terraform |
 | Database users, passwords, and Secret Manager versions | Operator |
 
@@ -44,7 +51,10 @@ Terraform lives in:
 - `infra/terraform/google/cloud-run-phrase-digest` — one-shot worker Job, dedicated identities, and paused Scheduler trigger
 - `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
+- `infra/terraform/google/cloudflared-connector` — private connector VM, write-only tunnel-token version, and outbound NAT
 - `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
+- `infra/terraform/cloudflare/tunnel` — remotely managed tunnel and frontend/MCP ingress configuration
+- `infra/terraform/cloudflare/public-routing` — final production DNS cutover from Railway to the tunnel
 
 The service resources ignore later image changes because GitHub Actions owns
 the deployed application versions. Keep the remaining Cloud Run configuration
@@ -61,9 +71,10 @@ representation, not another source of truth.
    and `latest` images to Artifact Registry.
 6. `deploy-frontend-cloud-run.yml` updates the existing Cloud Run service to the
    versioned image.
-7. The deployment job requests `/health` and verifies that
-   `X-Phrasely-Version` matches the requested version. A failed response,
-   missing header, or version mismatch fails the job.
+7. Because frontend ingress is private, the deployment job requires the newest
+   revision to be ready and verifies the requested versioned image through the
+   Cloud Run control plane. Verify `/health` and `X-Phrasely-Version` through
+   the Cloudflare hostname after the tunnel is active.
 
 Backend releases follow the same publish-then-deploy sequence. Because the API
 has internal-only ingress, a GitHub-hosted runner cannot call `/health`. Cloud
@@ -147,8 +158,8 @@ gh variable list
 ## Provision or change the service
 
 Apply the deployment identity, secret containers, and network foundation before
-the services. The API and MCP services must exist before their serverless NEGs
-and routing can be created. Publish a versioned MCP image containing
+the services. The API, MCP, and frontend services must exist before their
+serverless NEGs and routing can be created. Publish a versioned MCP image containing
 workload-token injection before applying the MCP root. From `infra/terraform`:
 
 ```sh
@@ -195,13 +206,9 @@ make plan  TF_TARGET=google/cloud-run-phrase-digest
 # Confirm the Scheduler is paused and secret IAM is limited to the two named secrets.
 make apply TF_TARGET=google/cloud-run-phrase-digest
 
-make init  TF_TARGET=google/private-service-routing
-make check TF_TARGET=google/private-service-routing
-make plan  TF_TARGET=google/private-service-routing
-make apply TF_TARGET=google/private-service-routing
 ```
 
-Do not apply the frontend root yet. First merge and release the frontend code
+Before the first frontend root apply, merge and release the frontend code
 that sends `X-Serverless-Authorization`, then let the normal release workflow
 deploy that versioned image while the service still has its previous API
 configuration. Confirm `/health` returns the released `X-Phrasely-Version`.
@@ -215,15 +222,19 @@ make init  TF_TARGET=google/cloud-run-frontend
 make check TF_TARGET=google/cloud-run-frontend
 make plan  TF_TARGET=google/cloud-run-frontend
 make apply TF_TARGET=google/cloud-run-frontend
+
+make init  TF_TARGET=google/private-service-routing
+make check TF_TARGET=google/private-service-routing
+make plan  TF_TARGET=google/private-service-routing
+make apply TF_TARGET=google/private-service-routing
 ```
 
-The apply order is network foundation, API, MCP, private service routing, then
-the compatible frontend image deployment, then the frontend Terraform root.
-The routing root reads the network, API, and MCP details from remote state. The
-frontend reads the network, routing, and API outputs from remote state and
-creates its scoped API invoker grant. The remote-state bucket name is supplied
-explicitly because Terraform does not expose the active backend configuration
-to expressions.
+The apply order is network foundation, API, MCP, the compatible frontend image
+and frontend root, then private service routing. The routing root reads the
+network and all three Cloud Run services from remote state. The frontend reads
+network and API outputs, composes the private API origin from its VPC-only
+hostname, and creates its scoped API invoker grant. This direction avoids a
+Terraform-state dependency cycle when routing creates the frontend NEG.
 
 The Cloud SQL root can be applied any time after the network foundation. It
 creates a private PostgreSQL 18 Enterprise instance but does not change the
@@ -259,9 +270,10 @@ Review every plan before applying it. Use a versioned image tag for
 [`google/secrets` runbook](../infra/terraform/google/secrets/README.md) for
 optional integration secrets and rotation.
 
-The routing apply adds the MCP serverless NEG only after the MCP service
-exists. It does not create public MCP DNS or a Cloudflare route. PR 5 supplies
-the Cloudflare Tunnel connector and public route.
+The routing apply adds frontend, MCP, and API serverless NEGs only after all
+three services exist. The Cloudflare root creates public routes for frontend
+and MCP only; it never publishes the private API hostname. Follow the tunnel
+runbook for connector-token bootstrap and staged DNS cutover.
 
 ## Manual rebuild or redeploy
 

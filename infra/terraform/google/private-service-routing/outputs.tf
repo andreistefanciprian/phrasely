@@ -12,3 +12,8 @@ output "mcp_hostname" {
   description = "MCP host header routed to the MCP serverless NEG."
   value       = var.mcp_hostname
 }
+
+output "frontend_hostname" {
+  description = "Frontend host header routed to the frontend serverless NEG."
+  value       = var.frontend_hostname
+}

@@ -1,0 +1,17 @@
+project_id = "your-google-cloud-project-id"
+region     = "australia-southeast1"
+zone       = "australia-southeast1-a"
+
+terraform_state_bucket          = "your-terraform-state-bucket"
+private_networking_state_prefix = "google/private-networking"
+secrets_state_prefix            = "google/secrets"
+
+tunnel_token_secret_id = "cloudflare-tunnel-token"
+tunnel_token_version   = "1"
+machine_type           = "e2-micro"
+
+cloudflared_version    = "2026.11.0"
+cloudflared_deb_sha256 = "5305dbaf62984e92e7daa29cdd6a35a4797edc23385d4c5b8422ff97eb96a19b"
+
+# Supply cloudflare_tunnel_token only through the ephemeral
+# TF_VAR_cloudflare_tunnel_token environment variable. Never put it here.

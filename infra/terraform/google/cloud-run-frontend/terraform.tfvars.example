@@ -10,9 +10,9 @@ initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-i
 # Use the deployer_service_account output from google/cloud-run-deployment.
 deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"
 
-# The frontend reads its network, private API origin, API service name, and
-# workload-token audience from these remote states.
+# The frontend reads its network, API service name, and workload-token audience
+# from these remote states. The API hostname resolves only inside the VPC.
 terraform_state_bucket          = "your-terraform-state-bucket"
 api_state_prefix                = "google/cloud-run-api"
 private_networking_state_prefix = "google/private-networking"
-private_service_routing_state_prefix = "google/private-service-routing"
+api_private_hostname            = "api.internal.getphrasely.com"

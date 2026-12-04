@@ -1,0 +1,8 @@
+tunnel_id = "00000000-0000-4000-8000-000000000000"
+
+frontend_hostname = "getphrasely.com"
+mcp_hostname      = "mcp.getphrasely.com"
+www_hostname      = "www.getphrasely.com"
+
+# cloudflare_api_token and cloudflare_zone_id are supplied through the
+# TF_VAR_* values loaded from infra/terraform/.env.

@@ -1,17 +1,18 @@
 # Private Cloud Run service routing
 
-Creates the regional internal Application Load Balancer, API and MCP serverless
-NEGs and backend services, host routes, and private API DNS record. It reads
+Creates the regional internal Application Load Balancer, frontend, API, and MCP
+serverless NEGs and backend services, host routes, and private API DNS record. It reads
 the service and foundational network details from their GCS Terraform states.
 
-Apply `private-networking` first, followed by `cloud-run-api` and
-`cloud-run-mcp`. This root comes after all three because a serverless NEG
+Apply `private-networking` first, followed by `cloud-run-api`,
+`cloud-run-mcp`, and `cloud-run-frontend`. This root comes after all four because a serverless NEG
 requires its target Cloud Run service to exist.
 
 Cloudflare remains authoritative for public `getphrasely.com` DNS. The API
 record is written only to the private Cloud DNS zone created by
 `private-networking`. This root does not create public MCP DNS or a Cloudflare
-route; PR 5 connects `mcp.getphrasely.com` through Cloudflare Tunnel.
+route. The separate Cloudflare root connects `getphrasely.com` and
+`mcp.getphrasely.com` through the tunnel. It never publishes the API hostname.
 
 ## HTTP frontend decision
 

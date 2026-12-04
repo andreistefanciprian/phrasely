@@ -12,6 +12,8 @@ purpose: public landing-page audio can never expose a user's private audio.
 | [`google/cloud-sql/`](google/cloud-sql/README.md) | Private PostgreSQL 18 instance, backups, and recovery foundation |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
+| [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel and private frontend/MCP ingress configuration |
+| [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Final production DNS cutover from Railway to the tunnel |
 
 Each Terraform root is managed on its own, with its own state, provider lock
 file and README. Folders are grouped by provider. Start with `google/README.md`
@@ -56,9 +58,11 @@ Leaving out `TF_TARGET` stops with an error rather than guessing a folder.
 
 ## State
 
-Each Terraform directory has its own state. The Cloudflare targets currently
-store state locally. The Google Cloud foundation stores state in the Google
-Cloud Storage bucket configured in its `backend.hcl` file.
+Each Terraform directory has its own state. The new `cloudflare/tunnel` and
+`cloudflare/public-routing` roots use the same private Google Cloud Storage
+state bucket as the Google roots, with separate prefixes configured in their
+`backend.hcl` files. The existing Cloudflare audio roots continue to store
+state locally; migrating those is intentionally deferred to a later PR.
 
 Git ignores local state, `.env`, plan files, `.terraform/`, `backend.hcl`, and
 `terraform.tfvars`. Never commit these files.

@@ -17,7 +17,8 @@ make plan TF_TARGET=cloudflare/r2-public-audio
 - `cloudflare_r2_managed_domain.landing_audio`: keeps the default `r2.dev` URL
   **disabled**, so the custom domain is the only public way in
 - `cloudflare_ruleset.landing_audio_cache`: caches files at the edge for a long
-  time, on `assets.getphrasely.com` only (never the whole site)
+  time on `assets.getphrasely.com` and explicitly bypasses cache for
+  `mcp.getphrasely.com` and the frontend `/authorize` endpoint
 
 No CORS: a plain `<audio>` element does not need it.
 
