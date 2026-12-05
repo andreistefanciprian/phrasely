@@ -45,6 +45,25 @@ frontend/templates/                     — html/template files (base.html, base
 the release-to-deploy flow, or troubleshooting a deployment, read
 [`docs/cloud-run.md`](docs/cloud-run.md).
 
+## Documentation hook
+
+Documentation is part of done. For every code, configuration, infrastructure, or workflow change:
+
+1. Read the documentation that describes the affected behavior before editing.
+2. Update the relevant documentation in the same change. Keep `AGENTS.md` accurate for repository-wide contracts, `README.md` accurate for the product overview and documentation index, `docs/` accurate for architecture and operations, and component READMEs accurate for local usage.
+3. Describe the resulting system as current state. Record contracts, request or data flow, operational steps, and intentional trade-offs; remove stale statements instead of appending change-history narration. Add a diagram only when it makes the flow materially clearer.
+4. Before handing off, inspect the complete diff and verify every changed behavior, interface, environment variable, command, and deployment step is reflected in documentation. If the change does not alter any documented fact, say so explicitly in the handoff.
+
+## Subagents
+
+Delegate independent domain work to the matching project agent and give it a bounded task:
+
+- `infra_engineer` — Terraform, deployment and release workflows, deployment containers, infrastructure scripts, and operational infrastructure docs
+- `go_engineer` — Go application code in `backend/`, `frontend/`, and `mcp/`, including migrations, embedded assets, and colocated tests
+- `docs_engineer` — documentation accuracy, routing, consistency, and final documentation review
+
+Implementation agents update documentation directly affected by their work. Use `docs_engineer` for documentation-only changes or after implementation agents finish to review cross-document consistency. For a cross-domain change, let agents work in parallel only when their write sets do not overlap. The primary agent owns integration, resolves contradictions, runs the final combined verification, and reports one coherent result.
+
 ## Engineering philosophy
 
 **Don't over-engineer for scale or theoretical edge cases.** The app has a small user base — skip near-zero-probability race conditions, complex transaction schemes, and defensive code for attack vectors that require precise timing or adversarial clients. Fix things users actually hit.
