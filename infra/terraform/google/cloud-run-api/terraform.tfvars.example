@@ -14,7 +14,7 @@ deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-pr
 database_url_secret_id = "api-database-url"
 jwt_secret_id          = "api-jwt-secret"
 
-base_url = "https://getphrasely.com"
+base_url = "https://example.com"
 log_level = "INFO"
 
 # Map optional secret-backed environment variables only when the feature is configured.
@@ -23,4 +23,4 @@ secret_environment_variables = {
   RESEND_API_KEY = "api-resend-api-key"
 }
 
-email_from = "Phrasely <hello@getphrasely.com>"
+email_from = "Phrasely <hello@example.com>"

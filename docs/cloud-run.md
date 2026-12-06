@@ -252,11 +252,11 @@ two secret containers. Confirm the live Railway cron expression before apply;
 the Scheduler is created paused regardless and PR 6 owns enabling it.
 
 The frontend uses Direct VPC egress for private ranges and calls
-`http://api.internal.getphrasely.com`. It sends a Google-signed ID token in
+`http://<api-private-hostname>`. It sends a Google-signed ID token in
 `X-Serverless-Authorization`; the existing Phrasely JWT remains in
 `Authorization`. Cloudflare remains authoritative for public
-`getphrasely.com` DNS. Google Cloud DNS serves only the VPC-visible
-`internal.getphrasely.com` private zone.
+`<frontend-hostname>` DNS. Google Cloud DNS serves only the VPC-visible
+`<private-dns-domain>` private zone.
 
 The internal load-balancer frontend intentionally uses HTTP. This private hop
 relies on Google Cloud's network-layer authentication, integrity protection,
@@ -371,7 +371,7 @@ Defer the full MCP path validation until PR 5 adds the real `cloudflared`
 connector. Then verify `/health`, both well-known OAuth discovery documents,
 registration, authorization, token exchange, refresh, revocation, MCP
 initialization, `tools/list`, authenticated collection tools, and the embedded
-UI through `mcp.getphrasely.com`. Also confirm Cloudflare does not cache or
+UI through `<mcp-hostname>`. Also confirm Cloudflare does not cache or
 challenge MCP and OAuth routes, preserves `Authorization` and
 `WWW-Authenticate`, and that MCP-to-API requests preserve the user's OAuth
 token while adding the Google workload token.
@@ -404,7 +404,7 @@ private-path checks from the frontend:
 3. On `/shuffle`, play a saved phrase. Confirm the audio response succeeds and
    the API logs `GET /api/v1/phrases/{id}/audio`.
 4. Inspect internal load-balancer request logs and confirm these requests use
-   the `api.internal.getphrasely.com` host route.
+   the `<api-private-hostname>` host route.
 
 Record these checks as pending until the Terraform plans have been reviewed and
 applied. A Cloud Run 403 before the API logs a request usually means the

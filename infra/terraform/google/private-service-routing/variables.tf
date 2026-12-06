@@ -40,17 +40,14 @@ variable "frontend_state_prefix" {
 variable "api_private_hostname" {
   description = "Private API hostname without a trailing dot."
   type        = string
-  default     = "api.internal.getphrasely.com"
 }
 
 variable "mcp_hostname" {
   description = "Public MCP hostname routed internally by host header."
   type        = string
-  default     = "mcp.getphrasely.com"
 }
 
 variable "frontend_hostname" {
   description = "Public frontend hostname routed internally by host header."
   type        = string
-  default     = "getphrasely.com"
 }

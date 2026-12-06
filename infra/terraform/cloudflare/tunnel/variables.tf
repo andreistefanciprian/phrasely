@@ -29,11 +29,9 @@ variable "tunnel_name" {
 variable "frontend_hostname" {
   description = "Public frontend hostname."
   type        = string
-  default     = "getphrasely.com"
 }
 
 variable "mcp_hostname" {
   description = "Public MCP hostname."
   type        = string
-  default     = "mcp.getphrasely.com"
 }

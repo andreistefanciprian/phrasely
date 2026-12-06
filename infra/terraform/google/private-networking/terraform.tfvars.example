@@ -10,5 +10,5 @@ proxy_subnetwork_cidr       = "10.10.1.0/24"
 private_services_range_name    = "phrasely-private-services"
 private_services_prefix_length = 16
 
-private_dns_domain    = "internal.getphrasely.com."
-private_dns_zone_name = "internal-getphrasely-com"
+private_dns_domain    = "internal.example.com."
+private_dns_zone_name = "internal-example-com"

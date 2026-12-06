@@ -14,7 +14,7 @@ terraform_state_bucket          = "your-terraform-state-bucket"
 api_state_prefix                = "google/cloud-run-api"
 private_networking_state_prefix = "google/private-networking"
 
-api_private_hostname = "api.internal.getphrasely.com"
+api_private_hostname = "api.internal.example.com"
 
-mcp_base_url      = "https://mcp.getphrasely.com"
-frontend_base_url = "https://getphrasely.com"
+mcp_base_url      = "https://mcp.example.com"
+frontend_base_url = "https://example.com"

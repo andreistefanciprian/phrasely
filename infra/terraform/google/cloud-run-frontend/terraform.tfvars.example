@@ -15,4 +15,5 @@ deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-pr
 terraform_state_bucket          = "your-terraform-state-bucket"
 api_state_prefix                = "google/cloud-run-api"
 private_networking_state_prefix = "google/private-networking"
-api_private_hostname            = "api.internal.getphrasely.com"
+api_private_hostname            = "api.internal.example.com"
+audio_public_base_url           = "https://assets.example.com"

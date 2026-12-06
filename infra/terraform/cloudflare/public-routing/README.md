@@ -3,9 +3,9 @@
 Owns the production DNS records that switch public traffic from Railway to the
 already healthy Cloudflare Tunnel, plus the canonical-host redirect:
 
-- `mcp.getphrasely.com`
-- `getphrasely.com`
-- `www.getphrasely.com` (301 redirect to `getphrasely.com`, preserving path and
+- `<mcp-hostname>`
+- `<frontend-hostname>`
+- `<www-hostname>` (301 redirect to `<frontend-hostname>`, preserving path and
   query string)
 
 All three DNS records carry a `Managed by Terraform` Cloudflare comment. This
@@ -26,4 +26,4 @@ WWW resources. See `docs/cloudflare-tunnel.md` for the staged commands and
 rollback.
 
 The API token needs `DNS Write` and `Dynamic URL Redirects Edit` for the
-`getphrasely.com` zone.
+configured public application zone.
