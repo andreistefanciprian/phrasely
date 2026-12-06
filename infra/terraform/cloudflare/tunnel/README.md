@@ -3,7 +3,7 @@
 Creates the remotely managed Phrasely tunnel and sends the frontend and MCP
 hostnames to the regional internal Application Load Balancer. It deliberately
 creates no public DNS record and no route for
-`api.internal.getphrasely.com`.
+`<api-private-hostname>`.
 
 Applying this root does not redirect production traffic. Railway remains
 authoritative until the separate `cloudflare/public-routing` root is applied.

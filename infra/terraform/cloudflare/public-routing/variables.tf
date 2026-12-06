@@ -5,7 +5,7 @@ variable "cloudflare_api_token" {
 }
 
 variable "cloudflare_zone_id" {
-  description = "Cloudflare zone ID for getphrasely.com."
+  description = "Cloudflare zone ID containing the public application hostnames."
   type        = string
 }
 
@@ -22,17 +22,14 @@ variable "tunnel_id" {
 variable "frontend_hostname" {
   description = "Production frontend hostname switched from Railway to the tunnel."
   type        = string
-  default     = "getphrasely.com"
 }
 
 variable "mcp_hostname" {
   description = "Production MCP hostname switched from Railway to the tunnel."
   type        = string
-  default     = "mcp.getphrasely.com"
 }
 
 variable "www_hostname" {
   description = "Legacy www hostname redirected to the canonical frontend hostname."
   type        = string
-  default     = "www.getphrasely.com"
 }

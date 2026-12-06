@@ -58,13 +58,11 @@ variable "private_networking_state_prefix" {
 variable "api_private_hostname" {
   description = "Private API hostname without a trailing dot."
   type        = string
-  default     = "api.internal.getphrasely.com"
 }
 
 variable "mcp_base_url" {
   description = "Public HTTPS origin advertised by MCP OAuth discovery."
   type        = string
-  default     = "https://mcp.getphrasely.com"
 
   validation {
     condition     = can(regex("^https://[^/]+$", var.mcp_base_url))
@@ -75,7 +73,6 @@ variable "mcp_base_url" {
 variable "frontend_base_url" {
   description = "Public HTTPS frontend origin containing the OAuth consent page."
   type        = string
-  default     = "https://getphrasely.com"
 
   validation {
     condition     = can(regex("^https://[^/]+$", var.frontend_base_url))

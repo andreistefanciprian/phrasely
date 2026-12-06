@@ -7,7 +7,7 @@ its database and Phrase Digest cron remain authoritative during this phase.
 
 ## Safety boundaries
 
-- Do not create a public route for `api.internal.getphrasely.com`.
+- Do not create a public route for `<api-private-hostname>`.
 - Do not disable Cloud Run's default URLs in this phase.
 - Do not enable Cloudflare Access, browser challenges, CAPTCHA, or caching on
   MCP and OAuth traffic.
@@ -43,7 +43,7 @@ existing Cloudflare audio roots remain on local state until a later PR.
 
 The Cloudflare API token needs account-level Cloudflare One Connector:
 cloudflared Write, plus zone-level DNS Write and Dynamic URL Redirects Edit for
-`getphrasely.com`. The cache policy remains owned by
+the public application zone. The cache policy remains owned by
 `cloudflare/r2-public-audio`; apply its reviewed plan to add the explicit MCP
 cache bypass without creating a second zone entry-point ruleset for the same
 phase.
@@ -109,10 +109,10 @@ After DNS changes, public health checks must return 200 and a version header:
 
 ```sh
 curl --fail --show-error --silent --dump-header - \
-  --output /dev/null https://mcp.getphrasely.com/health
+  --output /dev/null "https://<mcp-hostname>/health"
 
 curl --fail --show-error --silent --dump-header - \
-  --output /dev/null https://getphrasely.com/health
+  --output /dev/null "https://<frontend-hostname>/health"
 ```
 
 Confirm `X-Phrasely-Version` matches the deployed MCP and frontend versions.
@@ -143,13 +143,13 @@ do not write them to the repository or command history.
 Validate in this order:
 
 1. `GET /.well-known/oauth-authorization-server` returns the production MCP
-   issuer and endpoints on `mcp.getphrasely.com`.
+   issuer and endpoints on `<mcp-hostname>`.
 2. `GET /.well-known/oauth-protected-resource` identifies the MCP resource and
    authorization server.
 3. `POST /register` creates a public client without a client secret.
 4. Start `/authorize` with `response_type=code`, the registered redirect URI,
    a random state, and an S256 code challenge.
-5. Sign in through `getphrasely.com`, approve consent, and confirm the redirect
+5. Sign in through `<frontend-hostname>`, approve consent, and confirm the redirect
    returns the same state and a short-lived authorization code.
 6. `POST /token` with `grant_type=authorization_code`, `client_id`, code,
    redirect URI, and verifier returns access and refresh tokens.
@@ -175,7 +175,7 @@ runtime invoker grant or token audience is wrong.
 
 ## Frontend validation
 
-After moving `getphrasely.com`:
+After moving `<frontend-hostname>`:
 
 1. Load the public home page and `/health`.
 2. Request a magic link and sign in through the production hostname.
@@ -184,9 +184,9 @@ After moving `getphrasely.com`:
 5. Load `/shuffle`, request related phrases, and play phrase audio.
 6. Confirm internal load-balancer logs select `frontend-internal` for the
    public request and `api-internal` for frontend-to-API calls.
-7. Request `https://www.getphrasely.com/health?source=validation` and confirm a
+7. Request `https://<www-hostname>/health?source=validation` and confirm a
    `301` redirect to
-   `https://getphrasely.com/health?source=validation`.
+   `https://<frontend-hostname>/health?source=validation`.
 
 Frontend-to-API logs must show the same header separation as MCP: the Phrasely
 JWT remains in `Authorization`, and the Google token is sent in

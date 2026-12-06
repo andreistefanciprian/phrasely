@@ -58,7 +58,6 @@ variable "private_services_prefix_length" {
 variable "private_dns_domain" {
   description = "Private DNS suffix, including its trailing dot. Cloudflare remains authoritative for the public parent zone."
   type        = string
-  default     = "internal.getphrasely.com."
 
   validation {
     condition     = endswith(var.private_dns_domain, ".")
@@ -69,5 +68,4 @@ variable "private_dns_domain" {
 variable "private_dns_zone_name" {
   description = "Google Cloud DNS managed-zone name."
   type        = string
-  default     = "internal-getphrasely-com"
 }

@@ -58,7 +58,6 @@ variable "private_networking_state_prefix" {
 variable "api_private_hostname" {
   description = "Private API hostname resolved through the VPC-only Cloud DNS zone."
   type        = string
-  default     = "api.internal.getphrasely.com"
 
   validation {
     condition     = can(regex("^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$", var.api_private_hostname))
@@ -69,7 +68,6 @@ variable "api_private_hostname" {
 variable "audio_public_base_url" {
   description = "Public origin for editorial landing-page audio."
   type        = string
-  default     = "https://assets.getphrasely.com"
 }
 
 variable "max_instance_count" {

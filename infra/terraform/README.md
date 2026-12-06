@@ -11,7 +11,7 @@ purpose: public landing-page audio can never expose a user's private audio.
 | [`google/artifact-registry/`](google/artifact-registry/README.md) | Docker registry and GitHub Actions keyless authentication |
 | [`google/cloud-sql/`](google/cloud-sql/README.md) | Private PostgreSQL 18 instance, backups, and recovery foundation |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
-| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.getphrasely.com` |
+| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `<assets-hostname>` |
 | [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel and private frontend/MCP ingress configuration |
 | [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Final production DNS cutover from Railway to the tunnel |
 

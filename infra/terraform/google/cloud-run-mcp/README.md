@@ -55,5 +55,5 @@ GitHub deployer cannot impersonate. Terraform creates the dedicated `mcp-run`
 identity and grants the deployer permission to use it.
 
 After the service exists, apply `private-service-routing` to add its serverless
-NEG and `mcp.getphrasely.com` host route. This root does not create a public
+NEG and `<mcp-hostname>` host route. This root does not create a public
 Cloudflare route; PR 5 connects that route through Cloudflare Tunnel.

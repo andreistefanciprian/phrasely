@@ -5,8 +5,8 @@ zone, and Private Service Access connection used later by Cloud SQL. It has no
 dependency on Cloud Run, PostgreSQL, or another Terraform state, so apply this
 root before the application services.
 
-Cloudflare remains authoritative for the public `getphrasely.com` zone. Google
-Cloud DNS hosts only the VPC-visible `internal.getphrasely.com` private zone.
+Cloudflare remains authoritative for the public application zone. Google Cloud
+DNS hosts only the VPC-visible `<private-dns-domain>` private zone.
 Service-specific DNS records are owned by downstream routing roots.
 
 ## Configure and apply

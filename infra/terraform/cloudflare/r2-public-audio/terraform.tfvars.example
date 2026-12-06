@@ -1,8 +1,10 @@
 cloudflare_account_id = "your-cloudflare-account-id"
 cloudflare_api_token  = "your-terraform-api-token"
-cloudflare_zone_id    = "your-getphrasely-zone-id"
+cloudflare_zone_id    = "your-cloudflare-zone-id"
 
 # Defaults shown for clarity; omit them unless an environment needs an override.
 public_r2_bucket_name = "phrasely-public-audio"
-public_hostname       = "assets.getphrasely.com"
+public_hostname       = "assets.example.com"
 edge_ttl_seconds      = 31536000
+mcp_hostname          = "mcp.example.com"
+frontend_hostname     = "example.com"

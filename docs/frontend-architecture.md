@@ -12,7 +12,7 @@ The browser never talks to the API directly — not even through a proxy that ex
                             │ HTTPS
                             ▼
                     ┌───────────────┐
-                    │   Frontend   │  public (Railway URL / getphrasely.com)
+                    │   Frontend   │  public (Railway URL / <frontend-hostname>)
                     │   Go server   │  handles pages + /fd/ proxy
                     └───────┬───────┘
                             │ internal network only
@@ -44,7 +44,7 @@ sequenceDiagram
     API-->>Frontend: 200 OK
     Frontend-->>Browser: renders "check your inbox"
 
-    User->>Browser: clicks magic link (https://getphrasely.com/auth-verify?token=...)
+    User->>Browser: clicks magic link (https://<frontend-hostname>/auth-verify?token=...)
     Browser->>Frontend: GET /auth-verify?token=<uuid>
     Frontend->>API: GET /auth/verify?token=<uuid>
     API-->>Frontend: { token: "<signed JWT>" }

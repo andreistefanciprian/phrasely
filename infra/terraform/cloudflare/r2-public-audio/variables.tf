@@ -18,7 +18,7 @@ variable "cloudflare_api_token" {
 }
 
 variable "cloudflare_zone_id" {
-  description = "Cloudflare zone ID for getphrasely.com."
+  description = "Cloudflare zone ID containing the public audio and application hostnames."
   type        = string
   validation {
     condition     = length(trimspace(var.cloudflare_zone_id)) > 0
@@ -39,7 +39,6 @@ variable "public_r2_bucket_name" {
 variable "public_hostname" {
   description = "Public custom hostname through which landing-page audio is served."
   type        = string
-  default     = "assets.getphrasely.com"
   validation {
     condition     = can(regex("^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$", var.public_hostname))
     error_message = "public_hostname must be a lowercase fully qualified hostname."
@@ -59,11 +58,9 @@ variable "edge_ttl_seconds" {
 variable "mcp_hostname" {
   description = "MCP hostname that must never be cached."
   type        = string
-  default     = "mcp.getphrasely.com"
 }
 
 variable "frontend_hostname" {
   description = "Frontend hostname containing the OAuth authorization endpoint."
   type        = string
-  default     = "getphrasely.com"
 }

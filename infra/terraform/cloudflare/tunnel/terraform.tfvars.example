@@ -2,8 +2,8 @@ terraform_state_bucket                 = "your-terraform-state-bucket"
 private_service_routing_state_prefix   = "google/private-service-routing"
 
 tunnel_name      = "phrasely-production"
-frontend_hostname = "getphrasely.com"
-mcp_hostname      = "mcp.getphrasely.com"
+frontend_hostname = "example.com"
+mcp_hostname      = "mcp.example.com"
 
 # cloudflare_account_id and cloudflare_api_token are supplied through the
 # TF_VAR_* values loaded from infra/terraform/.env.

@@ -94,7 +94,7 @@ Without `RESEND_API_KEY` set in `.env`, emails are logged to stdout — no real 
 4. Environment variables:
    - `DATABASE_URL` — copy from the Railway Postgres service.
    - `RESEND_API_KEY` — Resend API key.
-   - `EMAIL_FROM` — e.g. `noreply@getphrasely.com`.
+   - `EMAIL_FROM` — e.g. `noreply@example.com`.
    - `LOG_LEVEL` — optional, defaults to `INFO`.
 
 The worker shares `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM` with the API service —

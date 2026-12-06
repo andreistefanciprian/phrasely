@@ -21,7 +21,7 @@
 Public users                         ChatGPT
      |                                  |
      v                                  v
-getphrasely.com                  mcp.getphrasely.com
+<frontend-hostname>             <mcp-hostname>
      |                                  |
      +------------ Cloudflare ----------+
                        |
@@ -34,7 +34,7 @@ getphrasely.com                  mcp.getphrasely.com
           |                    |                    |
           v                    v                    v
    Frontend Cloud Run     MCP Cloud Run       API Cloud Run
-   host: getphrasely.com  host: mcp...         private host only
+   host: <frontend-hostname>  host: <mcp-hostname>  private host only
                                                 |
                                                 v
                                       Cloud SQL for PostgreSQL
@@ -44,17 +44,17 @@ Cloud Scheduler -> Phrase Digest Cloud Run Job -> Cloud SQL + Resend
 
 The internal load balancer uses one forwarding rule and host-based routing:
 
-- `getphrasely.com` -> frontend serverless NEG
-- `mcp.getphrasely.com` -> MCP serverless NEG
-- `api.internal.getphrasely.com` -> API serverless NEG
+- `<frontend-hostname>` -> frontend serverless NEG
+- `<mcp-hostname>` -> MCP serverless NEG
+- `<api-private-hostname>` -> API serverless NEG
 
 Only the frontend and MCP hostnames receive public Cloudflare routes. The API
 hostname exists only in private Cloud DNS.
 
-Cloudflare remains authoritative for the public `getphrasely.com` DNS zone.
-Google Cloud DNS hosts only a private `internal.getphrasely.com` zone attached
+Cloudflare remains authoritative for the public application DNS zone.
+Google Cloud DNS hosts only a private `<private-dns-domain>` zone attached
 to the application VPC. This is split-horizon DNS: it requires no public zone
-delegation and no public Cloudflare record for `api.internal.getphrasely.com`.
+delegation and no public Cloudflare record for `<api-private-hostname>`.
 
 ## Security model for the initial migration
 
@@ -191,7 +191,7 @@ References:
 - Store the tunnel credential in Secret Manager.
 - Add the frontend serverless NEG and load-balancer host route.
 - Add public Cloudflare routes for frontend and MCP only.
-- Through `mcp.getphrasely.com`, test health, OAuth discovery, registration,
+- Through `<mcp-hostname>`, test health, OAuth discovery, registration,
   authorization, token exchange, refresh, revocation, MCP initialization,
   tools, and the inline UI. Confirm MCP-to-API workload authentication and
   preservation of the user's OAuth token.
