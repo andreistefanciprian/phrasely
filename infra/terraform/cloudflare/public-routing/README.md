@@ -8,6 +8,9 @@ already healthy Cloudflare Tunnel, plus the canonical-host redirect:
 - `www.getphrasely.com` (301 redirect to `getphrasely.com`, preserving path and
   query string)
 
+All three DNS records carry a `Managed by Terraform` Cloudflare comment. This
+metadata field does not affect DNS responses.
+
 This root is the PR 5 cutover boundary. Do not apply it while provisioning the
 tunnel, connector, Cloud Run services, or internal load-balancer routes.
 

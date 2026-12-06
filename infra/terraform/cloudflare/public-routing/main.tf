@@ -1,5 +1,6 @@
 locals {
-  tunnel_cname = "${var.tunnel_id}.cfargotunnel.com"
+  tunnel_cname      = "${var.tunnel_id}.cfargotunnel.com"
+  terraform_comment = "Managed by Terraform"
 }
 
 resource "cloudflare_dns_record" "frontend" {
@@ -9,6 +10,7 @@ resource "cloudflare_dns_record" "frontend" {
   content = local.tunnel_cname
   proxied = true
   ttl     = 1
+  comment = local.terraform_comment
 }
 
 resource "cloudflare_dns_record" "mcp" {
@@ -18,6 +20,7 @@ resource "cloudflare_dns_record" "mcp" {
   content = local.tunnel_cname
   proxied = true
   ttl     = 1
+  comment = local.terraform_comment
 }
 
 resource "cloudflare_dns_record" "www" {
@@ -27,12 +30,13 @@ resource "cloudflare_dns_record" "www" {
   content = var.frontend_hostname
   proxied = true
   ttl     = 1
+  comment = local.terraform_comment
 }
 
 resource "cloudflare_ruleset" "www_redirect" {
   zone_id     = var.cloudflare_zone_id
   name        = "Phrasely canonical host redirects"
-  description = "Redirects the www hostname to the canonical apex hostname."
+  description = "Managed by Terraform. Redirects the www hostname to the canonical apex hostname."
   kind        = "zone"
   phase       = "http_request_dynamic_redirect"
 
