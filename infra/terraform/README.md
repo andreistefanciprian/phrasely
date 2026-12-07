@@ -1,9 +1,13 @@
 # Terraform infrastructure
 
-Infrastructure that lives outside Railway is defined here with Terraform. Today
-that is two [Cloudflare R2](https://developers.cloudflare.com/r2/) buckets
-(S3-compatible file storage) holding phrase audio. They are kept apart on
-purpose: public landing-page audio can never expose a user's private audio.
+Phrasely's Google Cloud and Cloudflare infrastructure is defined here with
+Terraform. It includes Cloud Run services and deployment identities, the
+private network and load balancer, Cloud SQL foundation, Cloudflare Tunnel and
+production routing, and two [Cloudflare R2](https://developers.cloudflare.com/r2/)
+buckets for phrase audio.
+
+The public and private audio buckets stay separate so public landing-page audio
+can never expose a user's private audio.
 
 | Folder | What it creates |
 | --- | --- |
@@ -13,7 +17,7 @@ purpose: public landing-page audio can never expose a user's private audio.
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `<assets-hostname>` |
 | [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel and private frontend/MCP ingress configuration |
-| [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Final production DNS cutover from Railway to the tunnel |
+| [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Production DNS routing through the tunnel |
 
 Each Terraform root is managed on its own, with its own state, provider lock
 file and README. Folders are grouped by provider. Start with `google/README.md`
@@ -62,7 +66,8 @@ Each Terraform directory has its own state. The new `cloudflare/tunnel` and
 `cloudflare/public-routing` roots use the same private Google Cloud Storage
 state bucket as the Google roots, with separate prefixes configured in their
 `backend.hcl` files. The existing Cloudflare audio roots continue to store
-state locally; migrating those is intentionally deferred to a later PR.
+state locally; moving that state into the shared bucket is intentionally
+deferred to a later PR.
 
 Git ignores local state, `.env`, plan files, `.terraform/`, `backend.hcl`, and
 `terraform.tfvars`. Never commit these files.

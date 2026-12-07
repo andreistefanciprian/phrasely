@@ -1,19 +1,19 @@
 # Cloudflare Tunnel operations and validation
 
-This runbook covers the PR 5 validation path from Cloudflare through the
-private connector and regional internal Application Load Balancer to the
-frontend and MCP Cloud Run services. Railway remains the rollback target and
-its database and Phrase Digest cron remain authoritative during this phase.
+This runbook covers the production path from Cloudflare through the private
+connector and regional internal Application Load Balancer to the frontend and
+MCP Cloud Run services. Cloud SQL is authoritative and Cloud Scheduler runs
+Phrase Digest.
 
 ## Safety boundaries
 
 - Do not create a public route for `<api-private-hostname>`.
-- Do not disable Cloud Run's default URLs in this phase.
+- Disable Cloud Run's default URLs only through reviewed frontend, MCP, and API
+  Terraform plans after the tunnel and every private route is healthy.
 - Do not enable Cloudflare Access, browser challenges, CAPTCHA, or caching on
   MCP and OAuth traffic.
-- Do not cut the database over or enable the Cloud Scheduler job.
-- Record the existing Railway DNS record IDs, types, values, proxy settings,
-  and TTLs before changing either production hostname.
+- Use the write-freeze and single-writer rollback procedure in
+  [`cloud-sql-recovery.md`](cloud-sql-recovery.md) for any database recovery.
 - Apply MCP DNS first and validate it before changing frontend DNS.
 
 ## Provisioning order
@@ -192,15 +192,16 @@ Frontend-to-API logs must show the same header separation as MCP: the Phrasely
 JWT remains in `Authorization`, and the Google token is sent in
 `X-Serverless-Authorization`.
 
-## Shutdown and emergency rollback
+## Maintenance freeze, shutdown, and emergency rollback
 
-The fastest public-ingress kill switch is disabling the public tunnel routes
-or restoring the recorded Railway DNS records. Do not stop only the connector
-VM once replicas exist; change the Cloudflare route so all replicas stop
-serving consistently.
+The fastest public-ingress kill switch is disabling the public tunnel routes.
+With the current single connector, stopping its service or VM also blocks new
+frontend and MCP requests without changing DNS. Use this during an approved
+database recovery window and wait beyond the longest request timeout. Once
+replicas exist, change the Cloudflare route so every replica stops serving
+consistently instead of stopping one VM.
 
-For planned maintenance of the initial single connector, stop its service or
-VM only after public DNS has been restored to Railway:
+For planned maintenance of the initial single connector:
 
 ```sh
 gcloud compute instances stop cloudflared-connector-1 \
@@ -208,16 +209,19 @@ gcloud compute instances stop cloudflared-connector-1 \
   --zone="australia-southeast1-a"
 ```
 
-For validation rollback:
+Stopping the connector is not sufficient by itself for database rollback. Do
+not reopen it until the selected database is verified, the API revision is
+ready, and the single-writer invariant is restored.
 
-1. Restore the recorded Railway MCP DNS record and verify Railway MCP health.
-2. Restore the recorded Railway frontend DNS record and verify Railway health
-   and authentication.
-3. Restore the recorded Railway WWW DNS record and disable the WWW redirect if
-   the Railway frontend must serve that hostname during rollback.
-4. Leave Railway's database and Phrase Digest cron unchanged throughout.
-5. Keep the GCP connector, load balancer, and Cloud Run services intact for
-   diagnosis unless a separately reviewed plan intentionally removes them.
+For an origin-routing recovery that does not change databases:
+
+1. Disable the tunnel routes to stop public traffic.
+2. Diagnose the connector, internal load balancer, and Cloud Run services while
+   keeping them intact.
+3. Restore the last reviewed Cloudflare tunnel configuration and verify both
+   public health paths before reopening traffic.
+4. Keep Google Cloud resources intact unless a separately reviewed plan intentionally
+   removes them.
 
 ## Credential rotation and recovery
 
@@ -226,9 +230,9 @@ Create or rotate the Cloudflare connector token, increment
 ephemeral variable. Recreate or restart the VM so startup fetches the newest
 enabled Secret Manager version. Confirm a healthy connection, then revoke or
 disable the old Cloudflare credential and old Secret Manager version. Emergency
-revocation should first restore Railway DNS, revoke the tunnel token in
-Cloudflare, disable all enabled versions of `cloudflare-tunnel-token`, and
-confirm Cloudflare reports no active connector.
+revocation should first disable the public tunnel routes, revoke the tunnel
+token in Cloudflare, disable all enabled versions of
+`cloudflare-tunnel-token`, and confirm Cloudflare reports no active connector.
 
 If the VM fails, inspect its serial output and Cloud NAT errors. A reviewed
 replacement of the instance recreates it from Terraform; the token remains in

@@ -12,7 +12,7 @@ Each subdirectory manages one part of the infrastructure and has its own README.
 | [`cloud-run-frontend/`](cloud-run-frontend/README.md) | Frontend Cloud Run service and runtime identity |
 | [`cloud-run-api/`](cloud-run-api/README.md) | Private API Cloud Run service, runtime identity, and secret access |
 | [`cloud-run-mcp/`](cloud-run-mcp/README.md) | Private MCP Cloud Run service, runtime identity, and API invocation grant |
-| [`cloud-run-phrase-digest/`](cloud-run-phrase-digest/README.md) | One-shot Phrase Digest Cloud Run Job and paused Scheduler trigger |
+| [`cloud-run-phrase-digest/`](cloud-run-phrase-digest/README.md) | One-shot Phrase Digest Cloud Run Job and Scheduler trigger |
 | [`cloudflared-connector/`](cloudflared-connector/README.md) | Private outbound-only Cloudflare Tunnel connector VM and token version |
 | [`private-networking/`](private-networking/README.md) | Shared VPC, regional subnets, private DNS, and Private Service Access |
 | [`private-service-routing/`](private-service-routing/README.md) | Internal load balancer, API and MCP serverless NEGs, host routing, and API DNS record |

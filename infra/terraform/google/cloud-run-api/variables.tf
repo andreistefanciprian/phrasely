@@ -20,6 +20,16 @@ variable "service_name" {
   default     = "api"
 }
 
+variable "service_identity_audience" {
+  description = "Stable Cloud Run HTTPS origin used as the Google ID-token audience even when the default run.app URI is disabled."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.service_identity_audience))
+    error_message = "service_identity_audience must be an HTTPS origin without a trailing slash or path."
+  }
+}
+
 variable "initial_image" {
   description = "Existing versioned Artifact Registry image used to create the service. GitHub Actions manages later image changes."
   type        = string
@@ -38,9 +48,30 @@ variable "deployer_service_account_email" {
   type        = string
 }
 
+variable "terraform_state_bucket" {
+  description = "GCS bucket containing the private-networking Terraform state read by this root."
+  type        = string
+}
+
+variable "private_networking_state_prefix" {
+  description = "GCS prefix of the private-networking Terraform state."
+  type        = string
+  default     = "google/private-networking"
+}
+
 variable "database_url_secret_id" {
   description = "Existing Secret Manager secret ID containing DATABASE_URL."
   type        = string
+}
+
+variable "database_url_secret_version" {
+  description = "Explicit enabled api-database-url version used by the API. Change this only through a reviewed database update or rollback plan."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[1-9][0-9]*$", var.database_url_secret_version))
+    error_message = "database_url_secret_version must be an explicit positive numeric Secret Manager version; latest is not allowed."
+  }
 }
 
 variable "jwt_secret_id" {

@@ -144,10 +144,10 @@ resource "google_cloud_scheduler_job" "phrase_digest" {
   project     = var.project_id
   region      = var.region
   name        = var.scheduler_name
-  description = "Runs the Phrase Digest Cloud Run job. Kept paused until production cutover."
+  description = "Runs the Phrase Digest Cloud Run job. Terraform controls whether the trigger is paused."
   schedule    = var.scheduler_schedule
   time_zone   = var.scheduler_time_zone
-  paused      = true
+  paused      = var.scheduler_paused
 
   retry_config {
     retry_count = 0

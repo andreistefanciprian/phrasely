@@ -90,7 +90,7 @@ variable "scheduler_name" {
 }
 
 variable "scheduler_schedule" {
-  description = "Unix-cron schedule copied from Railway before enabling the trigger."
+  description = "Unix-cron schedule used by the Phrase Digest trigger."
   type        = string
 }
 
@@ -98,6 +98,12 @@ variable "scheduler_time_zone" {
   description = "IANA timezone used to interpret the Phrase Digest schedule."
   type        = string
   default     = "Australia/Adelaide"
+}
+
+variable "scheduler_paused" {
+  description = "Keep the Phrase Digest Scheduler paused. Set false only after a deliberate Cloud Run Job execution succeeds."
+  type        = bool
+  default     = true
 }
 
 variable "deletion_protection" {

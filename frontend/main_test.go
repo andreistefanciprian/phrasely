@@ -149,7 +149,7 @@ func TestPrivacyPage(t *testing.T) {
 	body := w.Body.String()
 	for _, want := range []string{
 		"Privacy Policy",
-		"Effective September 1, 2026",
+		"Effective December 7, 2026",
 		"OpenAI",
 		"Data retention and deletion",
 		"Waiting list signups",

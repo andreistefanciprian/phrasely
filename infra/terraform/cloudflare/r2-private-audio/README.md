@@ -22,9 +22,10 @@ The Terraform API token needs `Workers R2 Storage > Edit` on the account.
 ## Connecting the API
 
 After applying, create a separate R2 API token with Object Read & Write on this
-bucket only, and set these on the Railway API service:
+bucket only, and configure these API environment variables through the Cloud
+Run API Terraform root:
 
-| Railway variable | Value |
+| API variable | Value |
 | --- | --- |
 | `R2_ENDPOINT` | `r2_s3_endpoint` output |
 | `R2_BUCKET` | `r2_bucket_name` output |

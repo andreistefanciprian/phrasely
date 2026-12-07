@@ -4,8 +4,13 @@ output "service_name" {
 }
 
 output "service_url" {
-  description = "Generated private Cloud Run URL."
-  value       = google_cloud_run_v2_service.api.uri
+  description = "Stable API workload identity audience retained for existing remote-state consumers."
+  value       = var.service_identity_audience
+}
+
+output "service_identity_audience" {
+  description = "Stable Cloud Run origin used as the Google ID-token audience; disabling the default URI does not change it."
+  value       = var.service_identity_audience
 }
 
 output "runtime_service_account" {

@@ -1,8 +1,8 @@
 # MCP on Cloud Run
 
 Creates the internal-only `mcp` Cloud Run service and its dedicated runtime
-identity. Railway continues to receive production MCP traffic until the
-Cloudflare Tunnel cutover in PR 5.
+identity. Public traffic reaches it only through the internal load balancer and
+Cloudflare Tunnel; its default `run.app` URI is disabled.
 
 The service uses Direct VPC egress to call the private API through the regional
 internal load balancer. It obtains a Google-signed ID token from the metadata
@@ -56,4 +56,4 @@ identity and grants the deployer permission to use it.
 
 After the service exists, apply `private-service-routing` to add its serverless
 NEG and `<mcp-hostname>` host route. This root does not create a public
-Cloudflare route; PR 5 connects that route through Cloudflare Tunnel.
+Cloudflare route; that route is owned by the separate Cloudflare roots.

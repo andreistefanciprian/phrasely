@@ -1,3 +1,12 @@
+data "terraform_remote_state" "private_networking" {
+  backend = "gcs"
+
+  config = {
+    bucket = var.terraform_state_bucket
+    prefix = var.private_networking_state_prefix
+  }
+}
+
 locals {
   required_secrets = {
     DATABASE_URL = var.database_url_secret_id
@@ -43,6 +52,7 @@ resource "google_cloud_run_v2_service" "api" {
   name                 = var.service_name
   location             = var.region
   deletion_protection  = var.deletion_protection
+  default_uri_disabled = true
   ingress              = "INGRESS_TRAFFIC_INTERNAL_ONLY"
   invoker_iam_disabled = false
 
@@ -53,6 +63,15 @@ resource "google_cloud_run_v2_service" "api" {
 
   template {
     service_account = google_service_account.api_runtime.email
+
+    vpc_access {
+      egress = "PRIVATE_RANGES_ONLY"
+
+      network_interfaces {
+        network    = data.terraform_remote_state.private_networking.outputs.network_name
+        subnetwork = data.terraform_remote_state.private_networking.outputs.application_subnetwork_name
+      }
+    }
 
     scaling {
       min_instance_count = 0
@@ -89,7 +108,7 @@ resource "google_cloud_run_v2_service" "api" {
           value_source {
             secret_key_ref {
               secret  = env.value
-              version = "latest"
+              version = env.key == "DATABASE_URL" ? var.database_url_secret_version : "latest"
             }
           }
         }

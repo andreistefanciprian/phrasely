@@ -34,6 +34,7 @@ resource "google_cloud_run_v2_service" "frontend" {
   name                 = var.service_name
   location             = var.region
   deletion_protection  = var.deletion_protection
+  default_uri_disabled = true
   ingress              = "INGRESS_TRAFFIC_INTERNAL_ONLY"
   invoker_iam_disabled = true
 

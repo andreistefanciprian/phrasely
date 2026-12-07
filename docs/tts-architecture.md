@@ -166,7 +166,7 @@ On a miss:
 Only the goroutine that actually calls ElevenLabs consumes the generation
 allowance. Concurrent waiters and cache hits do not. `singleflight` prevents
 duplicate charges inside one API process. A rare duplicate generation across
-multiple Railway replicas is accepted initially; distributed locking is not
+multiple API replicas is accepted initially; distributed locking is not
 warranted while the API runs as one replica and usage is small.
 
 Start with a simple per-user limit of 40 actual generations per rolling hour.

@@ -1,12 +1,15 @@
 # Phrase Digest on Cloud Run
 
 Creates the one-shot `phrase-digest` Cloud Run Job, its dedicated runtime and
-scheduler identities, and a paused Cloud Scheduler trigger. The job has no
+scheduler identities, and a Cloud Scheduler trigger. The variable defaults to
+paused for safe provisioning; production enables the trigger at `30 8 * * *`
+in `Australia/Adelaide` (8:30 AM).
+The job has no
 serving URL, ingress, load balancer, or serverless NEG.
 
 The runtime identity can read only `api-database-url` and
 `api-resend-api-key`. Direct VPC egress through the application subnet lets the
-same job reach private-IP Cloud SQL after the production database cutover while
+same job reaches private-IP Cloud SQL while
 public Resend traffic continues to use normal internet egress.
 
 ## Required image and secrets
@@ -21,9 +24,12 @@ execution:
 - `api-database-url`
 - `api-resend-api-key`
 
-The database secret continues to point at Railway until the separately
-approved Cloud SQL cutover. Reusing it keeps the API and worker on the same
-writable database throughout the migration.
+The database secret's latest enabled version points at Cloud SQL. The API pins
+numeric version `3`; the Job resolves `latest` when an execution starts.
+
+For future database-secret rotation, pause the Scheduler and do not execute the
+Job after adding a version until the API rollout is verified and a deliberate
+real-email execution is approved.
 
 ## Configure and apply
 
@@ -35,8 +41,9 @@ cp cloud-run-phrase-digest/terraform.tfvars.example cloud-run-phrase-digest/terr
 ```
 
 Set the state bucket, project, versioned image, deployer identity, sender, and
-the cron expression currently configured in Railway. The Scheduler resource is
-created paused even when the supplied schedule is valid.
+the intended cron expression. Production uses `scheduler_paused = false` after
+a deliberate Cloud Run Job execution succeeded. Keep the safe default `true`
+in new environments.
 
 From `infra/terraform`:
 
@@ -50,7 +57,7 @@ make output TF_TARGET=google/cloud-run-phrase-digest
 
 Review the saved plan before applying it. Confirm that it creates one Cloud Run
 Job, two dedicated service accounts, exact secret-level grants, a job-level
-invoker grant, and a paused Scheduler trigger. It must not create a Cloud Run
+invoker grant, and the intended Scheduler state. It must not create a Cloud Run
 service, URL, load balancer, NEG, DNS record, or project-wide secret grant.
 
 ## Configure GitHub Actions
@@ -96,5 +103,7 @@ gcloud logging read \
 
 Require a successful execution, `phrase digest sent` log entries for delivered
 messages, no database or secret-access errors, matching accepted sends in
-Resend, and updated `last_sent_at` values. Confirm the Scheduler remains paused
-after validation. PR 6 owns enabling it.
+Resend, and updated `last_sent_at` values. For any future deliberate execution,
+pause the Scheduler first and restore its reviewed state afterward. Production
+uses `scheduler_paused = false`; confirm the Scheduler is enabled and the
+Job execution and delivery state are healthy after the operation.

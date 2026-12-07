@@ -1,5 +1,5 @@
 // Command send-phrase-digest sends the Phrase Digest email to every user who
-// is due for one. Intended to run as a Railway cron job, at 7AM each day.
+// is due for one. Intended to run as a daily Cloud Run Job triggered by Cloud Scheduler.
 package main
 
 import (

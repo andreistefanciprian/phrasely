@@ -7,9 +7,11 @@ Production: [getphrasely.com](https://getphrasely.com)
 - **API** (`backend/`): Go + gorilla/mux, slog, pgx/v5
 - **Frontend** (`frontend/`): Go SSR server (html/template + plain CSS), port 3000
 - **MCP Server** (`mcp/`): Go Streamable HTTP (`github.com/modelcontextprotocol/go-sdk`), OAuth 2.1 proxy + `/mcp` endpoint, port 8081
-- **Phrase Digest worker** (`backend/cmd/send-phrase-digest/`): one-shot Go binary, runs as a Railway cron job (schedule configured in Railway), sends digest emails to users who are due
+- **Phrase Digest worker** (`backend/cmd/send-phrase-digest/`): one-shot Go binary, runs as a Cloud Run Job triggered by Cloud Scheduler, sends digest emails to users who are due
 - **DB**: PostgreSQL 18
-- **Infra**: Docker Compose (local), Railway (prod); DNS managed via Cloudflare
+- **Infra**: Docker Compose locally; Cloud Run serves the production frontend,
+  API, MCP, and Phrase Digest path; private-IP Cloud SQL is the writable
+  database; DNS and public ingress are managed through Cloudflare.
 
 ## Key files
 
@@ -79,12 +81,23 @@ Implementation agents update documentation directly affected by their work. Use 
 
 ## Deployment architecture
 
-- **Frontend** (Go SSR, port 3000) — public, exposed directly via Railway ingress; no nginx
-- **API** (Go, port 8080) — private, only reachable from within the internal network
-- **MCP** (Go, port 8081) — public, exposed via Railway ingress
-- **Phrase Digest worker** — Railway cron service (schedule configured in Railway), separate Docker image (`Dockerfile.send-phrase-digest`); runs once, exits, and processes users who are due; needs `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`
+- **Frontend** (Go SSR, port 3000) — internal-only Cloud Run service exposed
+  publicly through Cloudflare Tunnel and the regional internal load balancer;
+  no nginx
+- **API** (Go, port 8080) — internal-only Cloud Run service reached through
+  the private load-balancer host route and protected by Cloud Run IAM
+- **MCP** (Go, port 8081) — internal-only Cloud Run service exposed publicly
+  through Cloudflare Tunnel and the regional internal load balancer
+- **PostgreSQL** — private-IP Cloud SQL PostgreSQL 18 is authoritative; the API
+  reaches it through Direct VPC egress and pins `api-database-url` version `3`
+  in ignored production tfvars.
+- **Phrase Digest worker** — Cloud Scheduler invokes the Cloud Run Job at
+  `30 8 * * *` in `Australia/Adelaide` (8:30 AM). The worker
+  needs `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM`.
 - Frontend proxies browser API calls: `/fd/*` → strips `/fd`, prepends `/api/v1`, forwards to private API with JWT from cookie
-- Internal API address configured via `API_HOST` env var — not hardcoded
+- Frontend and MCP call the private API hostname from `API_HOST`, preserve the
+  user's JWT/OAuth token in `Authorization`, and send the Google workload token
+  in `X-Serverless-Authorization`
 - All frontend HTML uses relative paths — no hardcoded API URL; CORS not needed (same-origin)
 
 ## How to extend

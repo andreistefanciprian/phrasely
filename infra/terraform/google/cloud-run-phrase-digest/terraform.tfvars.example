@@ -20,7 +20,7 @@ resend_api_key_secret_id  = "api-resend-api-key"
 email_from                = "Phrasely <hello@example.com>"
 log_level                 = "INFO"
 
-# Confirm the live Railway cron expression before apply. The trigger is always
-# created paused; PR 6 controls when it is enabled.
-scheduler_schedule  = "0 7 * * *"
+# Keep the trigger paused until a deliberate Cloud Run Job execution succeeds.
+scheduler_schedule  = "30 8 * * *"
 scheduler_time_zone = "Australia/Adelaide"
+scheduler_paused    = true
