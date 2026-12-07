@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.19.1...frontend-v0.20.0) (2026-12-07)
+
+
+### Features
+
+* **infra:** complete GCP production cutover ([cb60c9d](https://github.com/andreistefanciprian/phrasely/commit/cb60c9d73ea66d259979c489f82d9d0b999001e3))
+
 ## [0.19.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.19.0...frontend-v0.19.1) (2026-12-04)
 
 
