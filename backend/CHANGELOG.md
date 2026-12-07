@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.3...backend-v0.14.0) (2026-12-07)
+
+
+### Features
+
+* **infra:** complete GCP production cutover ([cb60c9d](https://github.com/andreistefanciprian/phrasely/commit/cb60c9d73ea66d259979c489f82d9d0b999001e3))
+
 ## [0.13.3](https://github.com/andreistefanciprian/phrasely/compare/backend-v0.13.2...backend-v0.13.3) (2026-09-15)
 
 
