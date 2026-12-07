@@ -1,3 +1,3 @@
 package main
 
-const serverVersion = "0.19.1" // x-release-please-version
+const serverVersion = "0.20.0" // x-release-please-version
