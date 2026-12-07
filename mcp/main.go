@@ -33,7 +33,7 @@ After retrieving phrases, carry out the requested review or practice conversatio
 
 func main() {
 	// Configure structured JSON logging first so every subsequent log line
-	// is parseable by Railway's log viewer. Level defaults to INFO.
+	// is parseable by the deployment platform's log viewer. Level defaults to INFO.
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: parseLogLevel(os.Getenv("LOG_LEVEL")),
 	})))

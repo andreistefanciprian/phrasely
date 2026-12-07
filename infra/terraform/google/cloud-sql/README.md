@@ -8,12 +8,15 @@ can be increased later through a reviewed Terraform plan.
 
 The instance has no public IPv4 address. It reuses the VPC and Private Service
 Access connection created by `google/private-networking`; this root does not
-create another network or peering range.
+create another network or peering range. Cloud Run clients that connect to it,
+including the API and Phrase Digest Job, attach to the application network and
+subnet with `PRIVATE_RANGES_ONLY` Direct VPC egress.
 
 Terraform does not create a database user, password, connection URL, or Secret
 Manager version. This keeps credentials out of Terraform configuration, plans,
-and state. Follow [`docs/cloud-sql-migration.md`](../../../../docs/cloud-sql-migration.md)
-to create credentials and perform the restore rehearsal outside Terraform.
+and state. Follow
+[`docs/cloud-sql-recovery.md`](../../../../docs/cloud-sql-recovery.md) for the
+credential boundary, backup, restore, and rollback operations outside Terraform.
 
 ## Configure and apply
 

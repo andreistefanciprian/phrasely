@@ -15,13 +15,13 @@ func main() {
 	_ = godotenv.Load()
 
 	// Configure structured JSON logging first so every subsequent log line
-	// is parseable by Railway's log viewer. Level defaults to INFO.
+	// is parseable by the deployment platform's log viewer. Level defaults to INFO.
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
 		Level: parseLogLevel(os.Getenv("LOG_LEVEL")),
 	}))
 	slog.SetDefault(logger)
 
-	// Railway sends SIGTERM when a deployment is stopped. Converting process signals
+	// Cloud Run sends SIGTERM when an instance is stopped. Converting process signals
 	// into context cancellation gives the HTTP server time to finish in-flight requests.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

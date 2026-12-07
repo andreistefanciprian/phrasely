@@ -32,9 +32,9 @@ plans and state.
 
 `api-cloud-sql-validation-database-url` is deliberately separate from
 `api-database-url`. Restore rehearsals use the validation secret while the
-production API continues to resolve its Railway connection from
-`api-database-url`; adding a validation value therefore cannot redirect a new
-Cloud Run instance before cutover.
+production API continues to resolve Cloud SQL from pinned `api-database-url`
+version `3`; adding a validation value therefore cannot redirect a Cloud Run
+revision.
 
 ## Add or rotate values
 
@@ -51,9 +51,13 @@ openssl rand -base64 48 | \
 The JWT command generates a new high-entropy secret and uploads it without
 printing it or storing it in shell history.
 
-Use the same command to rotate a value: adding a version makes it the `latest`
-enabled version consumed by new Cloud Run instances. Add versions only for the
-optional integrations that are configured.
+Use the same command to rotate a value. Most secret references consume the
+`latest` enabled version when a new Cloud Run revision or Job execution starts.
+`DATABASE_URL` is different: the API pins an explicit numeric
+`database_url_secret_version`, while Phrase Digest resolves `latest` when it
+executes. Follow [`docs/cloud-sql-recovery.md`](../../../../docs/cloud-sql-recovery.md)
+for the write freeze, API pin change, and paused-Job rotation procedure. Add
+versions only for integrations that are configured.
 
 Avoid passing values directly on the command line because they can be retained
 in shell history. Terraform intentionally manages only the containers.

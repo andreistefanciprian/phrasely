@@ -46,7 +46,11 @@ Apply independent limits to:
 
 Do not use only a combined `IP + email` key; an attacker could generate a fresh bucket by changing either value. Prefer a token-bucket or sliding-window limiter. When a limit is exceeded, return a generic `429 Too Many Requests`, avoid revealing which limit fired, and emit a structured event.
 
-Cloudflare edge rate limiting can absorb obvious bursts before Railway. A small application-level per-email limiter is still useful because the edge does not naturally understand normalized account identity. Avoid locking an address completely, since attackers could use that to deny login to a legitimate user.
+Cloudflare edge rate limiting can absorb obvious bursts before requests reach
+Cloud Run. A small application-level per-email limiter is still useful because
+the edge does not naturally understand normalized account identity. Avoid
+locking an address completely, since attackers could use that to deny login to
+a legitimate user.
 
 Suggested events:
 
@@ -143,7 +147,10 @@ Do not record:
 - Magic-link tokens or complete magic-link URLs.
 - JWTs, cookies, or authorization headers.
 
-Cloudflare and `X-Forwarded-For` values can be spoofed if the Railway origin is reachable without passing through a trusted proxy. Use them for correlation, not authorization decisions, unless ingress is restricted and trusted-proxy processing is explicitly configured.
+Forwarding headers can be spoofed when an origin is reachable without passing
+through its trusted proxy. Cloud Run ingress is internal-only and public traffic
+uses Cloudflare Tunnel, but forwarded addresses should still be used for
+correlation rather than authorization decisions.
 
 Monitoring should alert on bursts or sustained changes rather than individual invalid submissions. A single malformed address is commonly a typo; hundreds of related events in seconds indicate automated probing.
 

@@ -20,12 +20,12 @@ variable "tunnel_id" {
 }
 
 variable "frontend_hostname" {
-  description = "Production frontend hostname switched from Railway to the tunnel."
+  description = "Production frontend hostname routed through the tunnel."
   type        = string
 }
 
 variable "mcp_hostname" {
-  description = "Production MCP hostname switched from Railway to the tunnel."
+  description = "Production MCP hostname routed through the tunnel."
   type        = string
 }
 

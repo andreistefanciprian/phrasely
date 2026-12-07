@@ -5,20 +5,19 @@ Phrase Digest Cloud Run Job are provisioned, released, and verified.
 
 ## Current scope
 
-Cloud Run currently hosts validation deployments of the frontend, private API,
-and private MCP service. MCP `0.13.0` is deployed and its release workflow is
-green; full path validation remains deferred until PR 5 adds Cloudflare Tunnel.
-Railway still receives production traffic. PR 5 Terraform defines the
-Cloudflare Tunnel and connector path; follow
-[`cloudflare-tunnel.md`](cloudflare-tunnel.md) for provisioning, validation,
-and rollback.
+Cloud Run hosts the production frontend, private API, and private MCP service.
+Public frontend and MCP traffic reaches their internal-only origins through
+Cloudflare Tunnel and the regional internal Application Load Balancer. The API
+is available only on the private host route and requires IAM authentication.
+Terraform configures the three default `run.app` URIs as disabled. That
+lockdown is active in production.
 
-The repository can provision a shared VPC and regional internal Application
-Load Balancer for private frontend-to-API traffic. The API uses internal-only
-ingress and requires IAM authentication. Until the private-networking and
-private-service-routing roots and updated service settings are applied, the
-frontend's `API_HOST` can remain on its intentionally local default and
-API-backed features will not work in the validation deployment.
+Cloud SQL PostgreSQL 18 is the authoritative writable database. The API reaches
+its private address through Direct VPC egress and pins
+`api-database-url` version `3`. Cloud Scheduler runs Phrase Digest at
+`30 8 * * *` in `Australia/Adelaide` (8:30 AM). See
+[`cloud-sql-recovery.md`](cloud-sql-recovery.md) for backup, secret rotation,
+and recovery procedures.
 
 ## Who owns what
 
@@ -33,7 +32,7 @@ API-backed features will not work in the validation deployment.
 | Cloudflare connector token version | Terraform write-only input; value absent from plan and state |
 | API runtime access to named secrets | Terraform |
 | MCP service, runtime identity, private API access, and scaling | Terraform |
-| Phrase Digest Job, runtime identity, exact secret access, and paused schedule | Terraform |
+| Phrase Digest Job, runtime identity, exact secret access, and Scheduler state | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
 | Cloudflare Tunnel, frontend/MCP public routes, and public DNS records | Terraform |
@@ -48,13 +47,13 @@ Terraform lives in:
 - `infra/terraform/google/cloud-run-frontend` — frontend service and runtime identity
 - `infra/terraform/google/cloud-run-api` — private API service, runtime identity, and secret access
 - `infra/terraform/google/cloud-run-mcp` — private MCP service, runtime identity, and API invocation access
-- `infra/terraform/google/cloud-run-phrase-digest` — one-shot worker Job, dedicated identities, and paused Scheduler trigger
+- `infra/terraform/google/cloud-run-phrase-digest` — one-shot worker Job, dedicated identities, and Scheduler trigger
 - `infra/terraform/google/private-networking` — shared VPC, subnets, private DNS zone, and Private Service Access
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
 - `infra/terraform/google/cloudflared-connector` — private connector VM, write-only tunnel-token version, and outbound NAT
 - `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
 - `infra/terraform/cloudflare/tunnel` — remotely managed tunnel and frontend/MCP ingress configuration
-- `infra/terraform/cloudflare/public-routing` — final production DNS cutover from Railway to the tunnel
+- `infra/terraform/cloudflare/public-routing` — production frontend, MCP, and WWW DNS routing
 
 The service resources ignore later image changes because GitHub Actions owns
 the deployed application versions. Keep the remaining Cloud Run configuration
@@ -155,7 +154,7 @@ List and verify the configured values with:
 gh variable list
 ```
 
-## Provision or change the service
+## First-time provisioning
 
 Apply the deployment identity, secret containers, and network foundation before
 the services. The API, MCP, and frontend services must exist before their
@@ -184,7 +183,8 @@ make plan  TF_TARGET=google/cloud-sql
 # Apply only after reviewing both the plan and estimated monthly cost.
 make apply TF_TARGET=google/cloud-sql
 
-# Add the required first secret versions after the containers exist.
+# Add the required first secret versions after the containers exist. Record the
+# numeric DATABASE_URL version and pin it in cloud-run-api/terraform.tfvars.
 printf '%s' "$DATABASE_URL" | \
   gcloud secrets versions add api-database-url --data-file=-
 openssl rand -base64 48 | \
@@ -203,7 +203,8 @@ make apply TF_TARGET=google/cloud-run-mcp
 make init  TF_TARGET=google/cloud-run-phrase-digest
 make check TF_TARGET=google/cloud-run-phrase-digest
 make plan  TF_TARGET=google/cloud-run-phrase-digest
-# Confirm the Scheduler is paused and secret IAM is limited to the two named secrets.
+# Keep scheduler_paused=true until a deliberate manual execution succeeds.
+# Confirm secret IAM is limited to the two named secrets.
 make apply TF_TARGET=google/cloud-run-phrase-digest
 
 ```
@@ -229,32 +230,55 @@ make plan  TF_TARGET=google/private-service-routing
 make apply TF_TARGET=google/private-service-routing
 ```
 
-The apply order is network foundation, API, MCP, the compatible frontend image
-and frontend root, then private service routing. The routing root reads the
+## Change an existing service
+
+For routine changes, run `make check`, `make plan`, and `make apply` only for
+the affected Terraform root. Do not add secret versions as part of an ordinary
+service change. Database-secret rotation follows
+[`cloud-sql-recovery.md`](cloud-sql-recovery.md); JWT and integration-secret
+rotation follows the [`google/secrets` runbook](../infra/terraform/google/secrets/README.md).
+
+Review the planned Phrase Digest Scheduler state rather than forcing it paused:
+new environments keep the safe `scheduler_paused = true` default until their
+first deliberate execution succeeds, while production uses
+`scheduler_paused = false`.
+
+When a reviewed change spans the full stack, its apply order is network
+foundation, API, MCP, the compatible frontend image and frontend root, then
+private service routing. The routing root reads the
 network and all three Cloud Run services from remote state. The frontend reads
 network and API outputs, composes the private API origin from its VPC-only
 hostname, and creates its scoped API invoker grant. This direction avoids a
 Terraform-state dependency cycle when routing creates the frontend NEG.
 
-The Cloud SQL root can be applied any time after the network foundation. It
-creates a private PostgreSQL 18 Enterprise instance but does not change the
-API's `DATABASE_URL`. Keep production on Railway while following
-[`cloud-sql-migration.md`](cloud-sql-migration.md) for the restore rehearsal.
-Do not add the Cloud SQL URL as the latest `api-database-url` version until the
-final write freeze and cutover are explicitly approved.
+The API root reads the shared application network and subnet from the
+private-networking remote state and attaches the service with Direct VPC egress
+set to `PRIVATE_RANGES_ONLY`. This path is required for the API to reach
+private-IP Cloud SQL without sending public integration traffic through the
+VPC.
+
+The Cloud SQL root creates the authoritative private PostgreSQL 18 Enterprise
+instance but does not manage database credentials or change the API's
+`DATABASE_URL`. The API pins `api-database-url` to explicit numeric version `3`
+through `database_url_secret_version`; `latest` is not accepted. Future
+database-secret changes require a reviewed API plan and ready revision. Follow
+[`cloud-sql-recovery.md`](cloud-sql-recovery.md) for rollback and recovery.
 
 The Phrase Digest root reads the existing application VPC and subnet from
 remote state. It uses `PRIVATE_RANGES_ONLY` Direct VPC egress so the same Job
-can reach private-IP Cloud SQL after cutover without routing public Resend
+reaches private-IP Cloud SQL without routing public Resend
 traffic through the VPC. The Job deliberately reuses `api-database-url` and
 `api-resend-api-key`, but its dedicated runtime identity can access only those
-two secret containers. Confirm the live Railway cron expression before apply;
-the Scheduler is created paused regardless and PR 6 owns enabling it.
+two secret containers. Production sets `scheduler_paused = false`; its safe
+default remains `true` for new environments.
 
 The frontend uses Direct VPC egress for private ranges and calls
 `http://<api-private-hostname>`. It sends a Google-signed ID token in
 `X-Serverless-Authorization`; the existing Phrasely JWT remains in
-`Authorization`. Cloudflare remains authoritative for public
+`Authorization`. The token uses the API's explicit
+`service_identity_audience`, which remains the original Cloud Run HTTPS origin
+after the default `run.app` route is disabled. Route availability and token
+audience are separate contracts. Cloudflare remains authoritative for public
 `<frontend-hostname>` DNS. Google Cloud DNS serves only the VPC-visible
 `<private-dns-domain>` private zone.
 
@@ -266,14 +290,15 @@ for the HTTPS tradeoff and revisit triggers.
 
 Review every plan before applying it. Use a versioned image tag for
 `initial_image`; `latest` is rejected. The API requires enabled
-`api-database-url` and `api-jwt-secret` versions before its first apply. See the
+`api-database-url` and `api-jwt-secret` versions before its first apply and an
+explicit numeric `database_url_secret_version`. See the
 [`google/secrets` runbook](../infra/terraform/google/secrets/README.md) for
 optional integration secrets and rotation.
 
 The routing apply adds frontend, MCP, and API serverless NEGs only after all
 three services exist. The Cloudflare root creates public routes for frontend
 and MCP only; it never publishes the private API hostname. Follow the tunnel
-runbook for connector-token bootstrap and staged DNS cutover.
+runbook for connector-token bootstrap and production routing operations.
 
 ## Manual rebuild or redeploy
 
@@ -300,20 +325,17 @@ execution.
 ## Verify a deployment
 
 First check the Release Please run. The frontend publish and deploy jobs must
-both be green. Then inspect the live service:
+both be green. Then validate the live service through the Cloudflare hostname:
 
 ```sh
-SERVICE_URL="$(gcloud run services describe frontend \
-  --project="$GCP_PROJECT_ID" \
-  --region="australia-southeast1" \
-  --format='value(status.url)')"
-
 curl --fail --show-error --silent --dump-header - \
-  --output /dev/null "$SERVICE_URL/health"
+  --output /dev/null "https://<frontend-hostname>/health"
 ```
 
 The response should be HTTP 200 and include the released version in
-`X-Phrasely-Version`.
+`X-Phrasely-Version`. After origin lockdown, direct requests to each default
+`run.app` URI must fail while the frontend and MCP Cloudflare paths remain
+healthy. The API has no public diagnostic route.
 
 For configuration or rollout failures, inspect:
 
@@ -359,16 +381,10 @@ uses internal-only ingress.
 
 The API and MCP startup probes and matching created/ready revisions are their
 `/health` verification. A GitHub-hosted runner cannot call `/health` through
-the private load balancer, and this migration does not add a public diagnostic
+the private load balancer, and the system does not expose a public diagnostic
 route solely for that purpose.
 
-For the MCP validation deployment, the successful startup probe, matching
-created/ready revision, versioned-image verification, and green release
-workflow complete PR 3's deployment checks. Do not create a temporary VPC
-client solely to exercise the internal load balancer.
-
-Defer the full MCP path validation until PR 5 adds the real `cloudflared`
-connector. Then verify `/health`, both well-known OAuth discovery documents,
+For MCP, verify `/health`, both well-known OAuth discovery documents,
 registration, authorization, token exchange, refresh, revocation, MCP
 initialization, `tools/list`, authenticated collection tools, and the embedded
 UI through `<mcp-hostname>`. Also confirm Cloudflare does not cache or
@@ -390,7 +406,8 @@ gcloud scheduler jobs describe phrase-digest \
 
 Confirm the image has an explicit backend version, the Job uses
 `phrase-digest-run`, Direct VPC egress targets the application subnet, and the
-Scheduler state is paused. Manual execution can send real email; follow the
+Scheduler state is enabled with schedule `30 8 * * *` and time zone
+`Australia/Adelaide` (8:30 AM). Manual execution can send real email; follow the
 [`cloud-run-phrase-digest` runbook](../infra/terraform/google/cloud-run-phrase-digest/README.md#manual-execution)
 for execution and delivery verification.
 
@@ -406,8 +423,7 @@ private-path checks from the frontend:
 4. Inspect internal load-balancer request logs and confirm these requests use
    the `<api-private-hostname>` host route.
 
-Record these checks as pending until the Terraform plans have been reviewed and
-applied. A Cloud Run 403 before the API logs a request usually means the
+A Cloud Run 403 before the API logs a request usually means the
 frontend runtime identity lacks `roles/run.invoker` or the ID-token audience is
 wrong. A name-resolution or connection failure instead points to Direct VPC
 egress, private DNS, or internal load-balancer routing.
@@ -416,10 +432,11 @@ egress, private DNS, or internal load-balancer routing.
 
 Rollback does not require deleting the VPC or load balancer. Check out the last
 known-good frontend Terraform revision, plan that frontend root against the
-current state, and restore the previous frontend `API_HOST` value. For the
-current validation deployment, that value is `http://127.0.0.1:8080`; record a
-different known-good value in the cutover checklist before production traffic
-moves.
+current state, and restore a previously recorded, reachable API target only if
+an origin rollback actually requires it. Never set a deployed Cloud Run
+frontend to the local-development value `http://127.0.0.1:8080`. A database-only
+rollback changes the API's pinned `database_url_secret_version`; it does not
+change frontend networking.
 
 Before applying, require the frontend plan to show all of these changes:
 

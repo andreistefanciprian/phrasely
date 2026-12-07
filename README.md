@@ -18,6 +18,10 @@ Production: [getphrasely.com](https://getphrasely.com)
 
 The goal is simple: turn interesting words and expressions you hear in everyday life into part of your active vocabulary.
 
+Production runs on private-ingress Google Cloud Run services behind Cloudflare
+Tunnel, with PostgreSQL 18 on private-IP Cloud SQL and Phrase Digest on a Cloud
+Run Job scheduled daily at 8:30 AM Adelaide time.
+
 ## ChatGPT Plugin Flow
 
 The plugin bundles a vocabulary-companion skill with the existing Phrasely MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's phrase collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
@@ -57,6 +61,9 @@ flowchart TB
 ## Documentation
 
 - [Database backup usage](docs/database-backups.md) — configuration, connectivity checks, backups, and restore
+- [Cloud Run deployments](docs/cloud-run.md) — production architecture, releases, and operations
+- [Cloud production architecture](docs/cloud-architecture.md) — topology, ownership, security boundaries, and commissioning record
+- [Cloud SQL backup and recovery](docs/cloud-sql-recovery.md) — credentials, backups, restore rehearsal, and rollback
 - [docs/local-development.md](docs/local-development.md) — local setup and day-to-day commands
 - [docs/frontend-architecture.md](docs/frontend-architecture.md) — frontend/API flow and cookie auth model
 - [docs/auth-magic-link.md](docs/auth-magic-link.md) — magic link authentication flow

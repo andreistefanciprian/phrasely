@@ -1,8 +1,9 @@
 project_id = "your-google-cloud-project-id"
 region     = "australia-southeast1"
 
-environment  = "production"
-service_name = "api"
+environment               = "production"
+service_name              = "api"
+service_identity_audience = "https://api-example-id.a.run.app"
 
 # Use an existing immutable API image tag from Artifact Registry.
 initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-id/phrasely/api:1.0.0"
@@ -10,17 +11,26 @@ initial_image = "australia-southeast1-docker.pkg.dev/your-google-cloud-project-i
 # Use the deployer_service_account output from google/cloud-run-deployment.
 deployer_service_account_email = "github-cloud-run-deployer@your-google-cloud-project-id.iam.gserviceaccount.com"
 
+# Read the shared VPC and application subnet from the existing remote state.
+terraform_state_bucket          = "your-terraform-state-bucket"
+private_networking_state_prefix = "google/private-networking"
+
 # These secrets and at least one enabled version must already exist.
 database_url_secret_id = "api-database-url"
 jwt_secret_id          = "api-jwt-secret"
+# Pin the API to a reviewed enabled numeric version. Never use "latest" here.
+database_url_secret_version = "1"
 
 base_url = "https://example.com"
 log_level = "INFO"
 
 # Map optional secret-backed environment variables only when the feature is configured.
 secret_environment_variables = {
-  OPENAI_API_KEY = "api-openai-api-key"
-  RESEND_API_KEY = "api-resend-api-key"
+  ELEVENLABS_API_KEY   = "api-elevenlabs-api-key"
+  OPENAI_API_KEY       = "api-openai-api-key"
+  R2_ACCESS_KEY_ID     = "api-r2-access-key-id"
+  R2_SECRET_ACCESS_KEY = "api-r2-secret-access-key"
+  RESEND_API_KEY       = "api-resend-api-key"
 }
 
 email_from = "Phrasely <hello@example.com>"

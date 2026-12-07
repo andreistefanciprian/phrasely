@@ -52,15 +52,16 @@ The component performs the MCP Apps `ui/initialize` / `ui/notifications/initiali
 handshake before using the standard `tools/call` bridge. It also supports
 ChatGPT's `window.openai.callTool` compatibility API.
 
-## Railway debugging
+## Production logging
 
 OAuth and MCP milestones are emitted as structured logs without tokens, auth
 codes, PKCE material, cookies, or request bodies. At the default `INFO` level,
-Railway shows successful registration, authorization, token exchange, MCP
-initialization, and tool discovery. Set `LOG_LEVEL=DEBUG` temporarily to also
-see discovery-document requests, successful proxy responses, and authenticated
-tool calls. Rejections include a safe `reason`, `client_id` where available,
-and the affected tool or internal path.
+Cloud Run logs show successful registration, authorization, token exchange,
+MCP initialization, and tool discovery. Set `LOG_LEVEL=DEBUG` temporarily to
+also see discovery-document requests, successful proxy responses, and
+authenticated tool calls. Rejections include a safe `reason`, `client_id`
+where available, and the affected tool or internal path. Use Cloud Logging for
+the `mcp` Cloud Run service; never log tokens or request bodies while debugging.
 
 ## Local testing
 

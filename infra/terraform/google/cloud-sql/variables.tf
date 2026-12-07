@@ -33,13 +33,13 @@ variable "database_name" {
 }
 
 variable "database_version" {
-  description = "Cloud SQL PostgreSQL major version. Keep this aligned with the Railway source."
+  description = "Cloud SQL PostgreSQL major version used by the application."
   type        = string
   default     = "POSTGRES_18"
 
   validation {
     condition     = var.database_version == "POSTGRES_18"
-    error_message = "database_version must remain POSTGRES_18 while Railway production runs PostgreSQL 18."
+    error_message = "database_version must remain POSTGRES_18."
   }
 }
 

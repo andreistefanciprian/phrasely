@@ -1,6 +1,9 @@
 # MCP Server
 
-Exposes `list_phrases`, `sample_phrases`, `explore_phrase`, `render_phrase_choices`, and `add_phrase` over MCP (Streamable HTTP), backed by the private `backend` API. Deployed as a separate public Railway service alongside `frontend`.
+Exposes `list_phrases`, `sample_phrases`, `explore_phrase`,
+`render_phrase_choices`, and `add_phrase` over MCP (Streamable HTTP), backed by
+the private `backend` API. The internal-only MCP Cloud Run service is published
+through Cloudflare Tunnel and the regional internal load balancer.
 
 ## Architecture
 
@@ -9,27 +12,30 @@ DB connection and shares no Go `internal/` packages with `backend` — it is pur
 client of the private API, the same role `frontend/api.go` plays.
 
 ```
-Internet
+Public users / MCP clients
    │ HTTPS
    ▼
-┌─────────────────────────────────────────────────┐
-│  MCP server (public)        Frontend (public)   │
-│  mcp:8081                   frontend:3000        │
-└───────────────┬─────────────────────┬───────────┘
-                │ internal network    │
-                ▼                     ▼
-        ┌───────────────────────────────────┐
-        │         API (private)             │
-        │         backend:8080              │
-        └───────────────────────────────────┘
-                        │
-                        ▼
-                  PostgreSQL
+Cloudflare ── Tunnel ── cloudflared connector
+   │
+   ▼
+Regional internal Application Load Balancer
+   │ MCP and frontend host routes
+   ▼
+MCP Cloud Run / Frontend Cloud Run (internal-only)
+   │ private API host route
+   │ Authorization: Bearer <user token>
+   │ X-Serverless-Authorization: Bearer <Google ID token>
+   ▼
+API Cloud Run (internal-only; IAM protected)
+   │
+   ▼
+Cloud SQL PostgreSQL 18 (private IP; authoritative)
 ```
 
-Tool calls forward the caller's Bearer JWT straight through to `backend`, so
-`middleware.Auth` and per-`user_id` scoping work unchanged — `mcp` never inspects JWT
-internals beyond passing the header along.
+Tool calls forward the caller's Bearer JWT straight through to `backend` in
+`Authorization`, so `middleware.Auth` and per-`user_id` scoping work unchanged.
+MCP independently authenticates its Cloud Run invocation in
+`X-Serverless-Authorization`; it never replaces or inspects the user's token.
 
 ## Auth: OAuth 2.1 + PKCE
 

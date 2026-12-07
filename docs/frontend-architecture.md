@@ -6,27 +6,24 @@ The browser never talks to the API directly — not even through a proxy that ex
 ## Components
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        Internet                             │
-└───────────────────────────┬─────────────────────────────────┘
-                            │ HTTPS
-                            ▼
-                    ┌───────────────┐
-                    │   Frontend   │  public (Railway URL / <frontend-hostname>)
-                    │   Go server   │  handles pages + /fd/ proxy
-                    └───────┬───────┘
-                            │ internal network only
-                            │ http://phrasely.railway.internal:8080
-                            ▼
-                    ┌───────────────┐
-                    │      API      │  private — no public URL
-                    │   Go server   │  JWT-authenticated
-                    └───────┬───────┘
-                            │
-                            ▼
-                    ┌───────────────┐
-                    │  PostgreSQL   │  private
-                    └───────────────┘
+Internet
+   │ HTTPS <frontend-hostname>
+   ▼
+Cloudflare ── Tunnel ── cloudflared connector
+   │
+   ▼
+Regional internal Application Load Balancer
+   │ frontend host route
+   ▼
+Frontend Cloud Run (internal-only; pages + /fd/ proxy)
+   │ private API host route
+   │ Authorization: Bearer <Phrasely JWT>
+   │ X-Serverless-Authorization: Bearer <Google ID token>
+   ▼
+API Cloud Run (internal-only; IAM + JWT authenticated)
+   │
+   ▼
+Cloud SQL PostgreSQL 18 (private IP; authoritative)
 ```
 
 ## Sign-in flow
@@ -108,7 +105,10 @@ sequenceDiagram
 | Cookie content | Signed JWT |
 | Cookie flags | `HttpOnly`, `Secure` (in production), `SameSite=Lax` |
 | `/fd/` routes | Cookie-authenticated, proxy to private API |
-| API exposure | No public URL — only reachable via frontend on `railway.internal` |
+| Frontend exposure | Public hostname through Cloudflare Tunnel; Cloud Run ingress remains internal-only |
+| API exposure | Private load-balancer hostname only; no public Cloudflare route |
+| API transport auth | Google ID token in `X-Serverless-Authorization` |
+| Application auth | Phrasely JWT in `Authorization` |
 
 ## Security trade-off
 

@@ -2,12 +2,22 @@
 
 Creates the private `api` Cloud Run service. The service accepts only internal
 Cloud Run ingress and keeps IAM invocation checks enabled. It does not grant
-`roles/run.invoker` to `allUsers` or any other principal.
+`roles/run.invoker` to `allUsers` or any other principal. Its default
+`run.app` URI is disabled; callers use the private load-balancer hostname.
+The original Cloud Run HTTPS origin remains the stable workload identity
+audience even though requests can no longer resolve through that route.
 
 Apply [`cloud-run-deployment`](../cloud-run-deployment/README.md) and
-[`secrets`](../secrets/README.md) first. GitHub Actions manages the deployed
-image; Terraform manages service configuration, runtime identity, and secret
-access.
+[`secrets`](../secrets/README.md) first. Apply
+[`private-networking`](../private-networking/README.md) before this root. GitHub
+Actions manages the deployed image; Terraform manages service configuration,
+runtime identity, network attachment, and secret access.
+
+The API uses Direct VPC egress with `PRIVATE_RANGES_ONLY` on the shared
+application network and subnet. This is required to reach the private-IP-only
+Cloud SQL instance while public services such as Resend and ElevenLabs continue
+to use normal internet egress. The network and subnet names come from the
+private-networking remote state rather than duplicated input values.
 
 ## Populate secrets
 
@@ -20,7 +30,21 @@ printf '%s' "$JWT_SECRET" | gcloud secrets versions add api-jwt-secret --data-fi
 ```
 
 This root only grants its runtime identity access to the named containers, so
-secret values never enter Terraform state.
+secret values never enter Terraform state. Set
+`database_url_secret_version` to the reviewed enabled numeric version that the
+API must consume. `latest` is rejected: adding a secret version is inert until
+a reviewed API plan changes this pin and creates a new revision.
+
+Production pins `api-database-url` version `3`, which selects the private-IP
+Cloud SQL PostgreSQL 18 database. The ignored production tfvars are the source
+of this environment-specific version; do not commit the database URL.
+
+Phrase-audio synthesis and caching require the existing
+`api-elevenlabs-api-key`, `api-r2-access-key-id`, and
+`api-r2-secret-access-key` containers in `secret_environment_variables`, in
+addition to the plain ElevenLabs model/voice and R2 endpoint/bucket settings.
+The API runtime identity receives access only to the containers named in that
+map. Keep values out of tfvars and add or rotate their versions through stdin.
 
 ## Configure and apply
 
@@ -31,8 +55,20 @@ cp cloud-run-api/backend.hcl.example cloud-run-api/backend.hcl
 cp cloud-run-api/terraform.tfvars.example cloud-run-api/terraform.tfvars
 ```
 
-Set the state bucket, project, versioned initial image, existing secret IDs, and
-the `deployer_service_account` output from `cloud-run-deployment`.
+Set the state bucket, project, versioned initial image, existing secret IDs,
+explicit database secret version, stable `service_identity_audience`, and the
+`deployer_service_account` output from `cloud-run-deployment`. Set the audience
+to the service's existing Cloud Run HTTPS origin before disabling its default
+URI; do not derive it from the post-lockdown `uri` attribute, which becomes
+empty. Set the Terraform state bucket and keep the private-networking prefix on
+the existing root boundary.
+
+For a database credential change or rollback, first add the secret value
+through stdin, record only its numeric version, then change only
+`database_url_secret_version`. The saved plan must show the API template
+changing from one numeric version to the other and must not expose either
+value. Apply only while writes are frozen, then require the new revision to be
+ready before reopening ingress.
 
 From `infra/terraform`:
 
@@ -64,6 +100,8 @@ reading this root's service name from remote state.
 
 The frontend sends a Google-signed ID token in
 `X-Serverless-Authorization`, leaving the user's Phrasely JWT in
-`Authorization`. Set the token audience to this root's `service_url` output.
+`Authorization`. Existing consumers use this root's compatibility
+`service_url` output; it and the clearer `service_identity_audience` output both
+return the explicit stable audience rather than the disabled route URI.
 Requests themselves use the private hostname created by
 [`private-service-routing`](../private-service-routing/README.md).

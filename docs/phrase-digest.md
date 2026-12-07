@@ -1,14 +1,14 @@
 # Phrase Digest
 
-A one-shot Go binary (`backend/cmd/send-phrase-digest`) that emails each opted-in user
-one random phrase from their collection. Railway remains the production
-scheduler during migration; Cloud Scheduler is provisioned paused until the
-PR 6 cutover.
+A one-shot Go binary (`backend/cmd/send-phrase-digest`) that emails each opted-in
+user one random phrase from their collection. Cloud Scheduler is the production
+scheduler. It invokes the Cloud Run Job daily at 8:30 AM Adelaide time; the
+Scheduler is the only production trigger.
 
 ## Architecture
 
 ```
-Railway cron (production) / Cloud Scheduler (paused)
+Cloud Scheduler (`30 8 * * *`, `Australia/Adelaide`)
         │
         ▼
 ┌─────────────────────┐
@@ -36,7 +36,7 @@ runs goose migrations — the worker assumes the schema is already up to date.
 3. For each recipient, calls `isDue`:
    - `last_sent_at IS NULL` → always due (first send).
    - `now - last_sent_at >= threshold` → due (threshold: daily=23h45m, weekly≈7d, monthly≈30d).
-   - The 15-minute grace window on each threshold absorbs Railway cron scheduling jitter.
+   - The 15-minute grace window on each threshold absorbs scheduler timing jitter.
 4. For due recipients, picks one random phrase via `GetRandomPhrases`.
 5. Sends the email via Resend (or logs to stdout in dev).
 6. Writes `last_sent_at = now` to `digest_preferences`.
@@ -86,40 +86,31 @@ To test immediately, run the worker manually with `docker compose run --rm phras
 
 Without `RESEND_API_KEY` set in `.env`, emails are logged to stdout — no real sends occur.
 
-## Railway deployment
+## Cloud Run deployment
 
-1. Add a new service in the Railway project → Deploy from GitHub repo.
-2. Root directory: `backend/`, Dockerfile: `Dockerfile.send-phrase-digest`.
-3. Cron schedule: set this in Railway (for example, once daily at your preferred time).
-4. Environment variables:
-   - `DATABASE_URL` — copy from the Railway Postgres service.
-   - `RESEND_API_KEY` — Resend API key.
-   - `EMAIL_FROM` — e.g. `noreply@example.com`.
-   - `LOG_LEVEL` — optional, defaults to `INFO`.
-
-The worker shares `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM` with the API service —
-reference them from the shared Railway environment rather than duplicating values.
-
-## Cloud Run migration
-
-PR 4 provisions the existing image as a Cloud Run Job without changing its
-one-shot behavior. The Job has one task, no retries, no HTTP server, no serving
+The existing image runs as a Cloud Run Job without changing its one-shot
+behavior. The Job has one task, no retries, no HTTP server, no serving
 URL, and no load-balancer or DNS resources.
 
 - `phrase-digest-run` is the dedicated runtime identity.
 - It can read only `api-database-url` and `api-resend-api-key`.
 - `EMAIL_FROM` and `LOG_LEVEL` are plain Job environment variables.
 - Direct VPC egress for private ranges lets the Job reach private-IP Cloud SQL
-  after cutover while public Resend requests use normal internet egress.
+  while public Resend requests use normal internet egress.
 - A separate `phrase-digest-scheduler` identity can invoke only this Job.
-- The Cloud Scheduler trigger is initially paused and remains so until PR 6.
+- The Cloud Scheduler trigger is controlled by `scheduler_paused`. Production
+  sets it to `false`; the variable defaults to `true` for safe provisioning.
 
-The worker and API deliberately share the database secret so they cannot be
-redirected to independent writable databases during migration. Before Cloud
-SQL cutover, that secret continues to contain the Railway production URL.
+The worker and API deliberately share the database secret. The API pins numeric
+version `3`; the Job resolves the latest enabled version when it starts.
 
 Backend releases publish `phrase-digest:<backend-version>` and update the
 existing Job to that image. Deployment does not execute the Job because an
 execution can send real email. See the
 [`cloud-run-phrase-digest` runbook](../infra/terraform/google/cloud-run-phrase-digest/README.md)
 for provisioning, manual execution, and delivery verification.
+
+Manual execution can send real email and always requires explicit confirmation.
+For a future scheduler replacement, disable the active scheduler, perform a
+separately confirmed manual execution, and review the Terraform plan before
+enabling its replacement. Never enable two production schedulers together.

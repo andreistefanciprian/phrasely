@@ -21,8 +21,10 @@ PGCONNECT_TIMEOUT=10     # optional, seconds
 
 - The example points at the local Compose database (`docker compose up -d db`).
   `localhost` is mapped to `host.docker.internal` inside the container automatically.
-- For production, use a URL reachable from your machine (Railway's public proxy URL,
-  not the internal hostname) with the required SSL parameters.
+- Production Cloud SQL has private IP only. Reach it through the approved IAP
+  bastion tunnel described in [`cloud-sql-recovery.md`](cloud-sql-recovery.md)
+  and point the backup configuration at the local forwarded port with the
+  required SSL parameters.
 - Put the password in the URL (`user:password@host`), URL-encoded, never as a
   `?password=` query parameter. The script rejects that form.
 - The file is sourced as Bash: quote values and only use a file you trust.

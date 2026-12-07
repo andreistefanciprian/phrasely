@@ -5,8 +5,9 @@ hostnames to the regional internal Application Load Balancer. It deliberately
 creates no public DNS record and no route for
 `<api-private-hostname>`.
 
-Applying this root does not redirect production traffic. Railway remains
-authoritative until the separate `cloudflare/public-routing` root is applied.
+Applying this root alone does not change public DNS. The separate
+`cloudflare/public-routing` root already owns the production frontend, MCP, and
+WWW records that send traffic through this tunnel.
 
 Copy `backend.hcl.example` to the ignored `backend.hcl` and set the existing
 Phrasely Terraform state bucket. This root stores its state under the
