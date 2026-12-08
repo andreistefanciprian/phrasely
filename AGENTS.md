@@ -227,8 +227,10 @@ MCP server is the public OAuth face; backend handles the real work over the priv
 ## Git workflow
 
 - Every change goes in a PR — never push directly to `main`
-- **Before pushing: ask the user to review — no exceptions**
-- **Never push without explicit approval from the user**
+- **`push` means push the prepared branch to the remote (`origin`)**, not merely
+  create a local branch or commit. An explicit user request to push counts as
+  approval to perform that remote push for the requested changes. If the user
+  has not requested a push, ask them to review and approve before pushing.
 - Branch naming: `pr/<number>-<short-description>`
 - Commit messages must follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, etc.) with scope when relevant, e.g. `feat(frontend): add shuffle button`
 - **Copilot review**: do not wait for or monitor Copilot review unless the user explicitly asks. When asked, reason through each finding before deciding whether to fix — only act if the finding is valid and reasonable within the scope of the change; we're not building perfection
