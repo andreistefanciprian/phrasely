@@ -18,7 +18,7 @@ terraform_state_bucket = "your-terraform-state-bucket"
 database_url_secret_id    = "api-database-url"
 resend_api_key_secret_id  = "api-resend-api-key"
 email_from                = "Phrasely <hello@example.com>"
-log_level                 = "INFO"
+log_level                 = "DEBUG"
 
 # Keep the trigger paused until a deliberate Cloud Run Job execution succeeds.
 scheduler_schedule  = "30 8 * * *"

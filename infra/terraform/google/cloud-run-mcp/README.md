@@ -4,6 +4,8 @@ Creates the internal-only `mcp` Cloud Run service and its dedicated runtime
 identity. Public traffic reaches it only through the internal load balancer and
 Cloudflare Tunnel; its default `run.app` URI is disabled.
 
+The service configuration sets `LOG_LEVEL=DEBUG` for request-level diagnostics.
+
 The service uses Direct VPC egress to call the private API through the regional
 internal load balancer. It obtains a Google-signed ID token from the metadata
 server and sends it in `X-Serverless-Authorization`; the user's OAuth token

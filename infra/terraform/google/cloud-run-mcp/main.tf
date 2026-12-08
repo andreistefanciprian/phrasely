@@ -97,7 +97,7 @@ resource "google_cloud_run_v2_service" "mcp" {
 
       env {
         name  = "LOG_LEVEL"
-        value = "INFO"
+        value = "DEBUG"
       }
 
       startup_probe {

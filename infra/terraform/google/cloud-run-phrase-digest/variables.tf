@@ -69,7 +69,7 @@ variable "email_from" {
 variable "log_level" {
   description = "Log level for the Phrase Digest worker."
   type        = string
-  default     = "INFO"
+  default     = "DEBUG"
 
   validation {
     condition     = contains(["DEBUG", "INFO", "WARN", "ERROR"], var.log_level)

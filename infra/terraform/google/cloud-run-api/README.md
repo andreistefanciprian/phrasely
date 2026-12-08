@@ -13,6 +13,10 @@ Apply [`cloud-run-deployment`](../cloud-run-deployment/README.md) and
 Actions manages the deployed image; Terraform manages service configuration,
 runtime identity, network attachment, and secret access.
 
+Terraform sets `LOG_LEVEL=DEBUG` by default for request-level diagnostics. Set
+`log_level` to another validated level in environment-specific tfvars when less
+verbose Cloud Logging is required.
+
 The API uses Direct VPC egress with `PRIVATE_RANGES_ONLY` on the shared
 application network and subnet. This is required to reach the private-IP-only
 Cloud SQL instance while public services such as Resend and ElevenLabs continue

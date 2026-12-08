@@ -19,6 +19,12 @@ its private address through Direct VPC egress and pins
 [`cloud-sql-recovery.md`](cloud-sql-recovery.md) for backup, secret rotation,
 and recovery procedures.
 
+Terraform sets `LOG_LEVEL=DEBUG` on the frontend, API, MCP, and Phrase Digest
+Cloud Run workloads. This enables request-level diagnostics across the full
+production path and increases Cloud Logging volume. To reduce verbosity, change
+the frontend and MCP values in their service roots and set `log_level` for the
+API and Phrase Digest roots, then plan and apply only those four roots.
+
 ## Who owns what
 
 | Concern | Owner |
@@ -237,6 +243,12 @@ the affected Terraform root. Do not add secret versions as part of an ordinary
 service change. Database-secret rotation follows
 [`cloud-sql-recovery.md`](cloud-sql-recovery.md); JWT and integration-secret
 rotation follows the [`google/secrets` runbook](../infra/terraform/google/secrets/README.md).
+
+Changing log verbosity is a configuration rollout: plan each affected Cloud
+Run root and confirm that only `LOG_LEVEL` and the resulting revision templates
+change. Apply order is not significant because the workloads do not depend on
+one another's log level. Roll back by restoring the prior level and applying
+the same roots; no image, IAM, ingress, secret, or network change is required.
 
 Review the planned Phrase Digest Scheduler state rather than forcing it paused:
 new environments keep the safe `scheduler_paused = true` default until their

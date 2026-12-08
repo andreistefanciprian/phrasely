@@ -94,6 +94,8 @@ Implementation agents update documentation directly affected by their work. Use 
 - **Phrase Digest worker** — Cloud Scheduler invokes the Cloud Run Job at
   `30 8 * * *` in `Australia/Adelaide` (8:30 AM). The worker
   needs `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM`.
+- Terraform sets `LOG_LEVEL=DEBUG` on all four Cloud Run workloads for
+  request-level and execution diagnostics.
 - Frontend proxies browser API calls: `/fd/*` → strips `/fd`, prepends `/api/v1`, forwards to private API with JWT from cookie
 - Frontend and MCP call the private API hostname from `API_HOST`, preserve the
   user's JWT/OAuth token in `Authorization`, and send the Google workload token
@@ -156,7 +158,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `EMAIL_FROM` | backend, phrase-digest | — | Required when `RESEND_API_KEY` is set |
 | `MCP_BASE_URL` | mcp | `http://localhost:8081` | Public MCP URL for OAuth discovery |
 | `FRONTEND_BASE_URL` | mcp | `http://localhost:3000` | Public frontend URL for OAuth discovery |
-| `LOG_LEVEL` | all | `INFO` | `DEBUG`, `INFO`, `WARN`, `ERROR` |
+| `LOG_LEVEL` | all | `INFO` | Application default is `INFO`; Cloud Run Terraform sets `DEBUG`. Valid values: `DEBUG`, `INFO`, `WARN`, `ERROR` |
 | `MAGIC_LINK_TTL` | backend | `15m` | Go duration format |
 | `JWT_TTL` | backend | `720h` | Go duration format (magic-link sessions) |
 | `OAUTH_ACCESS_TOKEN_TTL` | backend | `1h` | Go duration format (OAuth Bearer tokens) |

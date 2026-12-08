@@ -92,7 +92,7 @@ resource "google_cloud_run_v2_service" "frontend" {
 
       env {
         name  = "LOG_LEVEL"
-        value = "INFO"
+        value = "DEBUG"
       }
 
       startup_probe {
