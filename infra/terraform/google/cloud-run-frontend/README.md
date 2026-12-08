@@ -7,6 +7,7 @@ SQL-backed API through the private host route.
 
 Apply [`cloud-run-deployment`](../cloud-run-deployment/README.md) first. GitHub
 Actions manages the deployed image; Terraform manages the service configuration.
+The service configuration sets `LOG_LEVEL=DEBUG` for request-level diagnostics.
 
 ## Configure and apply
 

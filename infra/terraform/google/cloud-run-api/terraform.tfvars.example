@@ -22,7 +22,7 @@ jwt_secret_id          = "api-jwt-secret"
 database_url_secret_version = "1"
 
 base_url = "https://example.com"
-log_level = "INFO"
+log_level = "DEBUG"
 
 # Map optional secret-backed environment variables only when the feature is configured.
 secret_environment_variables = {

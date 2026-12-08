@@ -7,6 +7,10 @@ in `Australia/Adelaide` (8:30 AM).
 The job has no
 serving URL, ingress, load balancer, or serverless NEG.
 
+Terraform sets `LOG_LEVEL=DEBUG` by default for execution diagnostics. Set
+`log_level` to another validated level in environment-specific tfvars when less
+verbose Cloud Logging is required.
+
 The runtime identity can read only `api-database-url` and
 `api-resend-api-key`. Direct VPC egress through the application subnet lets the
 same job reaches private-IP Cloud SQL while

@@ -158,7 +158,7 @@ variable "deletion_protection" {
 variable "log_level" {
   description = "Log level for the API service."
   type        = string
-  default     = "INFO"
+  default     = "DEBUG"
 
   validation {
     condition     = contains(["DEBUG", "INFO", "WARN", "ERROR"], var.log_level)
