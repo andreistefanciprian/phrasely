@@ -91,6 +91,12 @@ Implementation agents update documentation directly affected by their work. Use 
 - **PostgreSQL** — private-IP Cloud SQL PostgreSQL 18 is authoritative; the API
   reaches it through Direct VPC egress and pins `api-database-url` version `3`
   in ignored production tfvars.
+- **Operator database access** — the Cloudflare tunnel Terraform root advertises
+  only the Cloud SQL private `/32` and configures the default WARP profile in
+  include mode for that address. WARP provides reachability only, so PostgreSQL
+  credentials and TLS remain required. Operators run PostgreSQL client tools
+  only in disposable `postgres:18` containers; never invoke a host-installed
+  `psql`, `pg_dump`, `pg_restore`, or related client.
 - **Phrase Digest worker** — Cloud Scheduler invokes the Cloud Run Job at
   `30 8 * * *` in `Australia/Adelaide` (8:30 AM). The worker
   needs `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM`.

@@ -16,8 +16,13 @@ Cloud SQL PostgreSQL 18 is the authoritative writable database. The API reaches
 its private address through Direct VPC egress and pins
 `api-database-url` version `3`. Cloud Scheduler runs Phrase Digest at
 `30 8 * * *` in `Australia/Adelaide` (8:30 AM). See
-[`cloud-sql-recovery.md`](cloud-sql-recovery.md) for backup, secret rotation,
-and recovery procedures.
+[`cloud-sql-runbook.md`](cloud-sql-runbook.md) for backup and database-secret
+rotation procedures.
+
+The Cloudflare tunnel Terraform root gives enrolled operator devices a path to
+only the Cloud SQL private `/32` through an include-mode WARP profile. This
+path does not publish Cloud SQL and does not replace database authentication or
+TLS.
 
 Terraform sets `LOG_LEVEL=DEBUG` on the frontend, API, MCP, and Phrase Digest
 Cloud Run workloads. This enables request-level diagnostics across the full
@@ -41,7 +46,7 @@ API and Phrase Digest roots, then plan and apply only those four roots.
 | Phrase Digest Job, runtime identity, exact secret access, and Scheduler state | Terraform |
 | VPC, subnets, private DNS zone, and Private Service Access | Terraform |
 | Internal load balancer, serverless NEGs, host routes, and service DNS records | Terraform |
-| Cloudflare Tunnel, frontend/MCP public routes, and public DNS records | Terraform |
+| Cloudflare Tunnel, frontend/MCP public routes, Cloud SQL `/32` WARP route, default device profile, and public DNS records | Terraform |
 | Private connector VM, identity, Secret Manager access, and Cloud NAT | Terraform |
 | Cloud SQL instance, database, backups, and deletion protection | Terraform |
 | Database users, passwords, and Secret Manager versions | Operator |
@@ -58,7 +63,7 @@ Terraform lives in:
 - `infra/terraform/google/private-service-routing` — regional internal load balancer, API serverless NEG, host routing, and API DNS record
 - `infra/terraform/google/cloudflared-connector` — private connector VM, write-only tunnel-token version, and outbound NAT
 - `infra/terraform/google/cloud-sql` — private PostgreSQL 18 instance, database, backups, and recovery settings
-- `infra/terraform/cloudflare/tunnel` — remotely managed tunnel and frontend/MCP ingress configuration
+- `infra/terraform/cloudflare/tunnel` — remotely managed tunnel, frontend/MCP ingress configuration, and least-privilege WARP route to Cloud SQL
 - `infra/terraform/cloudflare/public-routing` — production frontend, MCP, and WWW DNS routing
 
 The service resources ignore later image changes because GitHub Actions owns
@@ -241,7 +246,7 @@ make apply TF_TARGET=google/private-service-routing
 For routine changes, run `make check`, `make plan`, and `make apply` only for
 the affected Terraform root. Do not add secret versions as part of an ordinary
 service change. Database-secret rotation follows
-[`cloud-sql-recovery.md`](cloud-sql-recovery.md); JWT and integration-secret
+[`cloud-sql-runbook.md`](cloud-sql-runbook.md); JWT and integration-secret
 rotation follows the [`google/secrets` runbook](../infra/terraform/google/secrets/README.md).
 
 Changing log verbosity is a configuration rollout: plan each affected Cloud
@@ -274,7 +279,7 @@ instance but does not manage database credentials or change the API's
 `DATABASE_URL`. The API pins `api-database-url` to explicit numeric version `3`
 through `database_url_secret_version`; `latest` is not accepted. Future
 database-secret changes require a reviewed API plan and ready revision. Follow
-[`cloud-sql-recovery.md`](cloud-sql-recovery.md) for rollback and recovery.
+[`cloud-sql-runbook.md`](cloud-sql-runbook.md) for database-secret changes.
 
 The Phrase Digest root reads the existing application VPC and subnet from
 remote state. It uses `PRIVATE_RANGES_ONLY` Direct VPC egress so the same Job
@@ -309,8 +314,13 @@ optional integration secrets and rotation.
 
 The routing apply adds frontend, MCP, and API serverless NEGs only after all
 three services exist. The Cloudflare root creates public routes for frontend
-and MCP only; it never publishes the private API hostname. Follow the tunnel
-runbook for connector-token bootstrap and production routing operations.
+and MCP only; it never publishes the private API hostname or Cloud SQL. It
+advertises the Cloud SQL private address as a `/32` to enrolled WARP clients
+and configures the default device profile in include mode with that same route.
+The root reads Cloud SQL remote state, so apply `google/cloud-sql` before
+planning it. Follow the tunnel runbook for singleton-profile state transfer,
+connector-token bootstrap, private database validation, and production routing
+operations.
 
 ## Manual rebuild or redeploy
 

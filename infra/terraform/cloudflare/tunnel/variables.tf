@@ -10,7 +10,7 @@ variable "cloudflare_api_token" {
 }
 
 variable "terraform_state_bucket" {
-  description = "GCS bucket containing the private-service-routing state."
+  description = "GCS bucket containing the private-service-routing and Cloud SQL states."
   type        = string
 }
 
@@ -18,6 +18,12 @@ variable "private_service_routing_state_prefix" {
   description = "GCS prefix of the private-service-routing Terraform state."
   type        = string
   default     = "google/private-service-routing"
+}
+
+variable "cloud_sql_state_prefix" {
+  description = "GCS prefix of the Cloud SQL Terraform state."
+  type        = string
+  default     = "google/cloud-sql"
 }
 
 variable "tunnel_name" {

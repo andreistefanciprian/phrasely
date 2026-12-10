@@ -55,7 +55,7 @@ Use the same command to rotate a value. Most secret references consume the
 `latest` enabled version when a new Cloud Run revision or Job execution starts.
 `DATABASE_URL` is different: the API pins an explicit numeric
 `database_url_secret_version`, while Phrase Digest resolves `latest` when it
-executes. Follow [`docs/cloud-sql-recovery.md`](../../../../docs/cloud-sql-recovery.md)
+executes. Follow [`docs/cloud-sql-runbook.md`](../../../../docs/cloud-sql-runbook.md)
 for the write freeze, API pin change, and paused-Job rotation procedure. Add
 versions only for integrations that are configured.
 
