@@ -2,8 +2,9 @@
 
 This runbook covers the production path from Cloudflare through the private
 connector and regional internal Application Load Balancer to the frontend and
-MCP Cloud Run services. Cloud SQL is authoritative and Cloud Scheduler runs
-Phrase Digest.
+MCP Cloud Run services. It also covers operator access from an enrolled WARP
+device to the private Cloud SQL address. Cloud SQL is authoritative and Cloud
+Scheduler runs Phrase Digest.
 
 ## Safety boundaries
 
@@ -12,8 +13,8 @@ Phrase Digest.
   Terraform plans after the tunnel and every private route is healthy.
 - Do not enable Cloudflare Access, browser challenges, CAPTCHA, or caching on
   MCP and OAuth traffic.
-- Use the write-freeze and single-writer rollback procedure in
-  [`cloud-sql-recovery.md`](cloud-sql-recovery.md) for any database recovery.
+- Advertise only the Cloud SQL private `/32` to WARP; do not route the whole
+  application subnet or Private Service Access allocation.
 - Apply MCP DNS first and validate it before changing frontend DNS.
 
 ## Provisioning order
@@ -26,35 +27,63 @@ Create each ignored `backend.hcl` from its example before initialization. The
 existing Cloudflare audio roots remain on local state until a later PR.
 
 1. Apply `google/secrets` to create the `cloudflare-tunnel-token` container.
-2. Apply `cloudflare/tunnel`. It creates the remotely managed tunnel and its
-   ingress configuration without touching either production DNS record.
-3. Retrieve the connector token without printing or persisting it. Disable
+2. Apply `google/cloud-sql`; the tunnel root reads its private IP from remote
+   state.
+3. Apply the Cloud Run services and `google/private-service-routing` in the
+   order documented in [`cloud-run.md`](cloud-run.md); the tunnel root reads
+   the internal load-balancer address from that routing state.
+4. Manually remove the unused route or retired tunnel whose Terraform state is
+   no longer accessible. Preserve the account's default WARP profile, then let
+   this root import that profile and its fallback-domain singleton as described
+   in the tunnel root README.
+5. Apply `cloudflare/tunnel`. It creates the remotely managed tunnel, ingress
+   configuration, database `/32` route, and WARP include profile without
+   touching either production DNS record.
+6. Retrieve the connector token without printing or persisting it. Disable
    shell tracing and expose it only as `TF_VAR_cloudflare_tunnel_token`.
-4. Apply `google/cloudflared-connector`. Its ephemeral variable and
+7. Apply `google/cloudflared-connector`. Its ephemeral variable and
    `secret_data_wo` field keep the token out of plan and state.
-5. Apply `google/cloud-run-frontend`, then `google/private-service-routing`.
-6. Confirm tunnel health before importing or changing production DNS.
-7. Configure `cloudflare/public-routing` with the tunnel ID, then import the
+8. Confirm tunnel health before importing or changing production DNS.
+9. Configure `cloudflare/public-routing` with the tunnel ID, then import the
    existing MCP, frontend, and WWW DNS records so Terraform updates rather than
    duplicates them.
-8. Apply only the MCP DNS change, validate the entire MCP path, then apply the
+10. Apply only the MCP DNS change, validate the entire MCP path, then apply the
    frontend and WWW DNS changes plus the canonical-host redirect, and validate
    the frontend path.
 
-The Cloudflare API token needs account-level Cloudflare One Connector:
-cloudflared Write, plus zone-level DNS Write and Dynamic URL Redirects Edit for
-the public application zone. The cache policy remains owned by
-`cloudflare/r2-public-audio`; apply its reviewed plan to add the explicit MCP
-cache bypass without creating a second zone entry-point ruleset for the same
-phase.
+The Cloudflare API token needs account-level Cloudflare Tunnel Write or
+Cloudflare One Networks Write for the private route and Zero Trust Write for
+the WARP profile. Public routing additionally needs zone-level DNS Write and
+Dynamic URL Redirects Edit for the public application zone. The cache policy
+remains owned by `cloudflare/r2-public-audio`; apply its reviewed plan to add
+the explicit MCP cache bypass without creating a second zone entry-point
+ruleset for the same phase.
 
-The tunnel root is safe to apply during provisioning because it owns no public
-DNS records:
+The tunnel root owns no public DNS records, but applying it changes the default
+profile for every enrolled WARP device. Review the imported singleton diff and
+the new route before applying:
+
+The live WARP profile includes `10.193.0.3/32`, routed through the
+`phrasely-production` tunnel. The legacy local-domain fallback list is empty.
+Continue to treat each future Terraform plan as the approval boundary for
+changes to this account-wide profile.
 
 ```sh
 make plan  TF_TARGET=cloudflare/tunnel
 make apply TF_TARGET=cloudflare/tunnel
 ```
+
+A 403 from `GET /accounts/<account-id>/devices/policy` means the Terraform
+token can manage the tunnel route but cannot read/import the WARP singleton.
+Grant the token account-level **Zero Trust Write**, replace
+`TF_VAR_cloudflare_api_token`, discard the failed saved plan, and create a new
+plan.
+
+A 403 from `POST /accounts/<account-id>/teamnet/routes` means the token lacks
+**Cloudflare One Networks Write** or **Cloudflare Tunnel Write**. The similarly
+named **Cloudflare One Connector: cloudflared Write** permission is not enough.
+Imports completed earlier in a failed apply remain in state, so discard that
+saved plan and create a fresh one after correcting the token.
 
 After routing and the connector are ready, import the existing DNS records into
 `cloudflare/public-routing`: `cloudflare_dns_record.mcp`,
@@ -116,6 +145,37 @@ curl --fail --show-error --silent --dump-header - \
 ```
 
 Confirm `X-Phrasely-Version` matches the deployed MCP and frontend versions.
+
+## Private database access through WARP
+
+The tunnel root advertises only the Cloud SQL private IP as a `/32`. Its
+default WARP profile uses include mode with the same `/32`, so the route and
+client steering stay aligned. Cloudflare forwards that TCP flow to the
+`cloudflared` connector, whose VPC address can reach Cloud SQL through Private
+Service Access. No public Cloud SQL address or public authorized network is
+created.
+
+After an approved apply:
+
+1. Confirm the Phrasely tunnel is healthy and its private route matches the
+   `cloud_sql_private_route` output from the tunnel root.
+2. Reconnect the Cloudflare One client and confirm the default profile uses
+   WARP mode with one split-tunnel include: the database `/32`.
+3. From the host, test only the TCP path with
+   `nc -vz <cloud-sql-private-ip> 5432`.
+4. Run `psql` only inside a disposable `postgres:18` container, using an
+   operator-managed database credential and the required TLS settings. Never
+   invoke a host-installed PostgreSQL client. On Docker Desktop, check for
+   overlap between Docker's subnet and the database route if the host TCP test
+   succeeds but the container connection fails. Use the container command in
+   [`cloud-sql-runbook.md`](cloud-sql-runbook.md#reports).
+
+The WARP route supplies network reachability only. Database roles, passwords,
+IAM, and TLS remain separate controls. Do not destroy the tunnel root to roll
+back database access. Apply a reviewed empty include list first, then remove
+the private-route resource in a second reviewed apply while retaining the
+managed default-profile singletons. Neither operation changes Cloud SQL or
+application access.
 
 ## Cloudflare behavior
 

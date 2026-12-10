@@ -60,10 +60,9 @@ flowchart TB
 
 ## Documentation
 
-- [Database backup usage](docs/database-backups.md) — configuration, connectivity checks, backups, and restore
 - [Cloud Run deployments](docs/cloud-run.md) — production architecture, releases, and operations
 - [Cloud production architecture](docs/cloud-architecture.md) — topology, ownership, security boundaries, and commissioning record
-- [Cloud SQL backup and recovery](docs/cloud-sql-recovery.md) — credentials, backups, restore rehearsal, and rollback
+- [Cloud SQL runbook](docs/cloud-sql-runbook.md) — WARP access, reports, logical backups, and database-secret rotation
 - [docs/local-development.md](docs/local-development.md) — local setup and day-to-day commands
 - [docs/frontend-architecture.md](docs/frontend-architecture.md) — frontend/API flow and cookie auth model
 - [docs/auth-magic-link.md](docs/auth-magic-link.md) — magic link authentication flow

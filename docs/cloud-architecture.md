@@ -4,7 +4,7 @@ Phrasely runs entirely on Google Cloud application and database services, with
 Cloudflare providing public DNS and private origin ingress. This document
 records the resulting architecture and its intentional boundaries. Operational
 details live in [`cloud-run.md`](cloud-run.md),
-[`cloud-sql-recovery.md`](cloud-sql-recovery.md), and
+[`cloud-sql-runbook.md`](cloud-sql-runbook.md), and
 [`cloudflare-tunnel.md`](cloudflare-tunnel.md).
 
 ## Production architecture
@@ -33,6 +33,8 @@ Public users                         ChatGPT
                                       Cloud SQL PostgreSQL 18
 
 Cloud Scheduler -> Phrase Digest Cloud Run Job -> Cloud SQL + Resend
+
+Enrolled operator -> WARP -> Cloudflare Tunnel -> Cloud SQL private /32
 ```
 
 The internal load balancer uses one forwarding rule and three host routes:
@@ -57,13 +59,17 @@ ingress and have their default `run.app` routes disabled.
   private-IP Cloud SQL through `PRIVATE_RANGES_ONLY` Direct VPC egress.
 - Database credentials and secret versions remain operator-managed and outside
   Terraform state.
+- The Cloudflare tunnel Terraform root advertises only the Cloud SQL private
+  `/32` through WARP; PostgreSQL authentication and TLS remain required after
+  the network path is established.
 - Phrase Digest has a dedicated runtime identity that can read only its two
   required secret containers. Cloud Scheduler invokes only that Job.
 
 ## Ownership boundaries
 
 - Terraform owns service configuration, networking, IAM, Scheduler state,
-  Cloud SQL infrastructure, Cloudflare Tunnel, and DNS routing.
+  Cloud SQL infrastructure, Cloudflare Tunnel, the default WARP include
+  profile, and DNS routing.
 - GitHub Actions owns versioned images and deployed image updates.
 - Operators own database roles, secret values and versions, backup/restore
   operations, and destructive approvals.

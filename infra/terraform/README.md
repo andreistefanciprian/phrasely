@@ -16,7 +16,7 @@ can never expose a user's private audio.
 | [`google/cloud-sql/`](google/cloud-sql/README.md) | Private PostgreSQL 18 instance, backups, and recovery foundation |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
 | [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `<assets-hostname>` |
-| [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel and private frontend/MCP ingress configuration |
+| [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel, private frontend/MCP ingress, and least-privilege WARP route to Cloud SQL |
 | [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Production DNS routing through the tunnel |
 
 Each Terraform root is managed on its own, with its own state, provider lock

@@ -1,5 +1,6 @@
 terraform_state_bucket                 = "your-terraform-state-bucket"
 private_service_routing_state_prefix   = "google/private-service-routing"
+cloud_sql_state_prefix                 = "google/cloud-sql"
 
 tunnel_name      = "phrasely-production"
 frontend_hostname = "example.com"

@@ -15,8 +15,8 @@ subnet with `PRIVATE_RANGES_ONLY` Direct VPC egress.
 Terraform does not create a database user, password, connection URL, or Secret
 Manager version. This keeps credentials out of Terraform configuration, plans,
 and state. Follow
-[`docs/cloud-sql-recovery.md`](../../../../docs/cloud-sql-recovery.md) for the
-credential boundary, backup, restore, and rollback operations outside Terraform.
+[`docs/cloud-sql-runbook.md`](../../../../docs/cloud-sql-runbook.md) for the
+credential boundary, operator access, logical backups, and secret rotation.
 
 ## Configure and apply
 
