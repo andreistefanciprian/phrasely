@@ -16,7 +16,7 @@ Terraform does not create a database user, password, connection URL, or Secret
 Manager version. This keeps credentials out of Terraform configuration, plans,
 and state. Follow
 [`docs/cloud-sql-runbook.md`](../../../../docs/cloud-sql-runbook.md) for the
-credential boundary, operator access, logical backups, and secret rotation.
+credential boundary, operator access, and logical backups.
 
 ## Configure and apply
 

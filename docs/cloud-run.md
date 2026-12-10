@@ -16,8 +16,8 @@ Cloud SQL PostgreSQL 18 is the authoritative writable database. The API reaches
 its private address through Direct VPC egress and pins
 `api-database-url` version `3`. Cloud Scheduler runs Phrase Digest at
 `30 8 * * *` in `Australia/Adelaide` (8:30 AM). See
-[`cloud-sql-runbook.md`](cloud-sql-runbook.md) for backup and database-secret
-rotation procedures.
+[`cloud-sql-runbook.md`](cloud-sql-runbook.md) for operator access and logical
+backup procedures.
 
 The Cloudflare tunnel Terraform root gives enrolled operator devices a path to
 only the Cloud SQL private `/32` through an include-mode WARP profile. This
@@ -245,9 +245,10 @@ make apply TF_TARGET=google/private-service-routing
 
 For routine changes, run `make check`, `make plan`, and `make apply` only for
 the affected Terraform root. Do not add secret versions as part of an ordinary
-service change. Database-secret rotation follows
-[`cloud-sql-runbook.md`](cloud-sql-runbook.md); JWT and integration-secret
-rotation follows the [`google/secrets` runbook](../infra/terraform/google/secrets/README.md).
+service change. Database-secret rotation is intentionally not a manual runbook;
+design and automate the coordinated database, API, and Phrase Digest cutover
+before rotating it. JWT and integration-secret rotation follows the
+[`google/secrets` runbook](../infra/terraform/google/secrets/README.md).
 
 Changing log verbosity is a configuration rollout: plan each affected Cloud
 Run root and confirm that only `LOG_LEVEL` and the resulting revision templates
@@ -278,8 +279,8 @@ The Cloud SQL root creates the authoritative private PostgreSQL 18 Enterprise
 instance but does not manage database credentials or change the API's
 `DATABASE_URL`. The API pins `api-database-url` to explicit numeric version `3`
 through `database_url_secret_version`; `latest` is not accepted. Future
-database-secret changes require a reviewed API plan and ready revision. Follow
-[`cloud-sql-runbook.md`](cloud-sql-runbook.md) for database-secret changes.
+database-secret changes require a reviewed API plan, a ready revision, and a
+separately reviewed automated rotation procedure.
 
 The Phrase Digest root reads the existing application VPC and subnet from
 remote state. It uses `PRIVATE_RANGES_ONLY` Direct VPC egress so the same Job
