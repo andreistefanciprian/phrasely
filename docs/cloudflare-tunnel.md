@@ -32,22 +32,18 @@ existing Cloudflare audio roots remain on local state until a later PR.
 3. Apply the Cloud Run services and `google/private-service-routing` in the
    order documented in [`cloud-run.md`](cloud-run.md); the tunnel root reads
    the internal load-balancer address from that routing state.
-4. Manually remove the unused route or retired tunnel whose Terraform state is
-   no longer accessible. Preserve the account's default WARP profile, then let
-   this root import that profile and its fallback-domain singleton as described
-   in the tunnel root README.
-5. Apply `cloudflare/tunnel`. It creates the remotely managed tunnel, ingress
+4. Apply `cloudflare/tunnel`. It creates the remotely managed tunnel, ingress
    configuration, database `/32` route, and WARP include profile without
    touching either production DNS record.
-6. Retrieve the connector token without printing or persisting it. Disable
+5. Retrieve the connector token without printing or persisting it. Disable
    shell tracing and expose it only as `TF_VAR_cloudflare_tunnel_token`.
-7. Apply `google/cloudflared-connector`. Its ephemeral variable and
+6. Apply `google/cloudflared-connector`. Its ephemeral variable and
    `secret_data_wo` field keep the token out of plan and state.
-8. Confirm tunnel health before importing or changing production DNS.
-9. Configure `cloudflare/public-routing` with the tunnel ID, then import the
+7. Confirm tunnel health before importing or changing production DNS.
+8. Configure `cloudflare/public-routing` with the tunnel ID, then import the
    existing MCP, frontend, and WWW DNS records so Terraform updates rather than
    duplicates them.
-10. Apply only the MCP DNS change, validate the entire MCP path, then apply the
+9. Apply only the MCP DNS change, validate the entire MCP path, then apply the
    frontend and WWW DNS changes plus the canonical-host redirect, and validate
    the frontend path.
 
@@ -63,10 +59,10 @@ The tunnel root owns no public DNS records, but applying it changes the default
 profile for every enrolled WARP device. Review the imported singleton diff and
 the new route before applying:
 
-The live WARP profile includes `10.193.0.3/32`, routed through the
-`phrasely-production` tunnel. The legacy local-domain fallback list is empty.
-Continue to treat each future Terraform plan as the approval boundary for
-changes to this account-wide profile.
+The WARP profile includes only the route exposed by the tunnel root's
+`cloud_sql_private_route` output, routed through the `phrasely-production`
+tunnel. Its local-domain fallback list is empty. Treat each Terraform plan as
+the approval boundary for changes to this account-wide profile.
 
 ```sh
 make plan  TF_TARGET=cloudflare/tunnel
