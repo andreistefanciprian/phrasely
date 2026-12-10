@@ -29,32 +29,15 @@ The root also does not read the connector token. Cloudflare's Terraform token
 data source stores the token in state, so retrieve it only during the connector
 bootstrap described in `docs/cloudflare-tunnel.md`.
 
-## Transfer the existing default profile
+## Account singleton ownership
 
-Cloudflare has one default WARP profile and one default-profile local-domain
-fallback list per account. They were previously managed by a retired stack
-whose remote state is no longer accessible. That orphaned state cannot be
-applied again, so transfer live-object ownership before the first Phrasely
-apply:
+Cloudflare exposes one default WARP profile and one default-profile
+local-domain fallback list per account. This root owns both resources. Keep the
+committed import blocks so Terraform attaches these account singletons to this
+root instead of attempting to create replacements.
 
-1. In Cloudflare, confirm the retired `home-gke-tunnel` is down and that no
-   device or service uses its `10.100.0.0/18` route.
-2. Delete the stale route or the retired tunnel manually. Do not delete or
-   reset the account's singleton default WARP profile.
-3. Leave the committed Phrasely `import` blocks in place. Its next plan imports
-   the existing default profile and fallback list into `cloudflare/tunnel`
-   state, creates the Phrasely `/32` route, replaces the legacy GKE include,
-   and clears the obsolete `home.internal` fallback.
-
-The inaccessible legacy state remains historical only; Phrasely becomes the
-sole active owner of the live singletons after import. Inspect the full plan
-and require two imports, one new `/32` route, in-place replacement of the
-default profile include list, and clearing of the legacy fallback list. It
-must not replace the Phrasely tunnel or its ingress config.
-
-The live account now routes `10.193.0.3/32` through the
-`phrasely-production` tunnel. The default WARP profile includes only that
-database address, and the legacy local-domain fallback list is empty.
+The default WARP profile includes only the Cloud SQL database `/32`, and its
+local-domain fallback list is empty.
 
 ## Plan and apply
 
@@ -87,9 +70,7 @@ If planning the route succeeds but importing the default profile fails with a
 but lacks **Zero Trust Write** for that account. Edit or replace the Terraform
 API token with that account-level permission, update `TF_VAR_cloudflare_api_token`,
 and run a fresh plan. Do not apply the partial saved plan from the failed run.
-If an apply imported the two profile singletons before route creation failed,
-those imports remain in Terraform state. Discard the saved plan and re-plan;
-the imports should become no-ops while the route and profile updates remain.
+Discard any failed saved plan and re-plan after correcting the token.
 
 ## Verify and roll back
 

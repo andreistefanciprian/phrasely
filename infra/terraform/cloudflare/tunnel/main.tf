@@ -86,8 +86,7 @@ resource "cloudflare_zero_trust_device_default_profile_local_domain_fallback" "p
 }
 
 # The default WARP profile and its fallback-domain list are Cloudflare account
-# singletons. Their former Terraform state is inaccessible and cannot be
-# applied again; importing makes this root the sole active owner.
+# singletons. Import them so this root manages the account-owned objects.
 import {
   to = cloudflare_zero_trust_device_default_profile.phrasely
   id = var.cloudflare_account_id
