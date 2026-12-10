@@ -62,7 +62,7 @@ flowchart TB
 
 - [Cloud Run deployments](docs/cloud-run.md) — production architecture, releases, and operations
 - [Cloud production architecture](docs/cloud-architecture.md) — topology, ownership, security boundaries, and commissioning record
-- [Cloud SQL runbook](docs/cloud-sql-runbook.md) — WARP access, reports, logical backups, and database-secret rotation
+- [Cloud SQL runbook](docs/cloud-sql-runbook.md) — WARP access, reports, and logical backups
 - [docs/local-development.md](docs/local-development.md) — local setup and day-to-day commands
 - [docs/frontend-architecture.md](docs/frontend-architecture.md) — frontend/API flow and cookie auth model
 - [docs/auth-magic-link.md](docs/auth-magic-link.md) — magic link authentication flow

@@ -1,7 +1,7 @@
 # Cloud SQL runbook
 
 Use this runbook to connect to production Cloud SQL through Cloudflare WARP,
-run reports, create logical backups, and rotate the database secret. See
+run reports, and create logical backups. See
 [`cloudflare-tunnel.md`](cloudflare-tunnel.md) for network architecture.
 
 ## Connect
@@ -86,20 +86,3 @@ ENV_FILE=.env.backup.cloud-sql ./scripts/db-backup.sh backup
 Dumps are written to `backups/` with owner-only permissions. They are not
 encrypted or automatically pruned and do not include cluster-wide roles. Treat
 the environment file and dumps as sensitive production data.
-
-## Rotate the database secret
-
-Pause Phrase Digest, add the new `api-database-url` version through stdin, and
-record only the returned version number:
-
-```sh
-set +x
-printf '%s' "$CLOUD_SQL_DATABASE_URL" | \
-  gcloud secrets versions add api-database-url \
-    --project="$GCP_PROJECT_ID" --data-file=-
-unset CLOUD_SQL_DATABASE_URL
-```
-
-Update the API's ignored numeric secret-version pin, review/apply its Terraform
-plan, and verify the new revision. Do not disable the previous version until
-the API and Phrase Digest have been verified; then restore Scheduler.

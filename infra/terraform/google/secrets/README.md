@@ -36,7 +36,7 @@ production API continues to resolve Cloud SQL from pinned `api-database-url`
 version `3`; adding a validation value therefore cannot redirect a Cloud Run
 revision.
 
-## Add or rotate values
+## Add values
 
 Add the first version of each required secret outside Terraform:
 
@@ -51,13 +51,10 @@ openssl rand -base64 48 | \
 The JWT command generates a new high-entropy secret and uploads it without
 printing it or storing it in shell history.
 
-Use the same command to rotate a value. Most secret references consume the
-`latest` enabled version when a new Cloud Run revision or Job execution starts.
-`DATABASE_URL` is different: the API pins an explicit numeric
-`database_url_secret_version`, while Phrase Digest resolves `latest` when it
-executes. Follow [`docs/cloud-sql-runbook.md`](../../../../docs/cloud-sql-runbook.md)
-for the write freeze, API pin change, and paused-Job rotation procedure. Add
-versions only for integrations that are configured.
+Add versions only for integrations that are configured. Database-secret
+rotation is intentionally not documented as a manual procedure: the API pins a
+numeric version while Phrase Digest resolves `latest`, so rotation must use a
+separately reviewed automated cutover.
 
 Avoid passing values directly on the command line because they can be retained
 in shell history. Terraform intentionally manages only the containers.
