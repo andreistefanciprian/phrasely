@@ -11,9 +11,9 @@ The default WARP device profile runs in WARP mode with split-tunnel **include**
 semantics. Only the database `/32` enters WARP, while ordinary Internet and
 local traffic stays on the device's normal path. Database access uses the
 private IP directly, so this root requires no added local-domain fallback; it
-preserves the account's provider-normalized fallback list unchanged. This
-network route does not grant PostgreSQL access: clients still need a database
-role and password plus the TLS configuration required by the instance.
+manages the account's fallback list as empty. This network route does not grant
+PostgreSQL access: clients still need a database role and password plus the TLS
+configuration required by the instance.
 
 Applying this root alone does not change public DNS. The separate
 `cloudflare/public-routing` root already owns the production frontend, MCP, and
@@ -38,15 +38,15 @@ bootstrap described in `docs/cloudflare-tunnel.md`.
 
 Cloudflare exposes one default WARP profile and one default-profile
 local-domain fallback list per account. This root owns the profile and retains
-the fallback singleton in state while lifecycle-ignoring its domains. Keep the
-committed import blocks so Terraform attaches these account singletons to this
-root instead of attempting to create replacements.
+the fallback singleton in state with an explicitly empty `domains` list. Keep
+the committed import blocks so Terraform attaches these account singletons to
+this root instead of attempting to create replacements.
 
 The default WARP profile includes only the Cloud SQL database `/32`. The
-imported local-domain fallback singleton is retained in this state, but its
-`domains` field is lifecycle-ignored because Cloudflare/provider normalization
-can otherwise propose an unrelated account-wide rewrite. Inspect and change
-that list only through a separate, explicitly reviewed operation.
+imported local-domain fallback singleton is authoritative in this root, so each
+plan must show any out-of-band fallback-domain drift and reconcile it to the
+configured empty list. Review any intentional fallback-domain requirement as a
+separate change before applying this account-wide singleton.
 
 ## Plan and apply
 
@@ -96,6 +96,6 @@ the production tunnel and ingress configuration. Instead, use one reviewed
 change to set the managed default profile's include list to empty, apply it,
 then use a second reviewed change to remove the private-route resource. Keep
 the default profile and fallback singleton in the existing Terraform state.
-The fallback domains remain unchanged by these plans. Removing WARP
-access does not modify Cloud SQL, its credentials, the VPC, or application
+The fallback-domain list remains explicitly empty in these plans. Removing
+WARP access does not modify Cloud SQL, its credentials, the VPC, or application
 connectivity.

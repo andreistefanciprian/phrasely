@@ -509,6 +509,9 @@ func TestAuthorizePreservesOAuthResource(t *testing.T) {
 		if got := strings.Count(w.Body.String(), `value="`+resource+`"`); got != 2 {
 			t.Errorf("resource hidden value count = %d, want 2", got)
 		}
+		if !strings.Contains(w.Body.String(), "to your Living Vocabulary collection") {
+			t.Error("consent page does not identify the Living Vocabulary collection")
+		}
 	})
 
 	t.Run("POST forwards resource to backend", func(t *testing.T) {

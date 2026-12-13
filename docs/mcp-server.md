@@ -61,7 +61,7 @@ PKCE is mandatory). Redirect URIs are pinned at registration and validated on ev
 ### `/authorize` (frontend, public)
 
 If the request has a valid `auth_token` cookie (existing magic-link session), shows a
-consent screen ("ChatGPT wants access to the phrases you saved with Vocabulary Buddy") and issues an authorization
+consent screen ("ChatGPT wants access to your Living Vocabulary collection") and issues an authorization
 code via an internal call to `backend`. If not logged in, redirects into the magic-link
 flow, then bounces back to `/authorize` to complete.
 

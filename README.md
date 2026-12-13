@@ -27,7 +27,7 @@ Run Job scheduled daily at 8:30 AM Adelaide time.
 
 ## ChatGPT Plugin Flow
 
-The Vocabulary Buddy plugin bundles a vocabulary-companion skill with the existing Living Vocabulary MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's phrase collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
+The Vocabulary Buddy plugin bundles a vocabulary-companion skill with the Vocabulary Buddy MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's Living Vocabulary collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
 
 ```mermaid
 flowchart TB
@@ -49,7 +49,7 @@ flowchart TB
 
     I -->|"Retrieve / practise"| R
 
-    subgraph MCP["Living Vocabulary MCP tools"]
+    subgraph MCP["Vocabulary Buddy MCP tools"]
         Q["explore_phrase<br/>Get learning guidance"]
         V
         A["add_phrase"]

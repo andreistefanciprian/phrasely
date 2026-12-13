@@ -13,7 +13,7 @@ func TestPhraseChoicesUsesVocabularyBuddyIdentity(t *testing.T) {
 	for _, want := range []string{
 		"Vocabulary Buddy phrase choices",
 		"vocabulary-buddy-phrase-choices",
-		"Saved privately with Vocabulary Buddy",
+		"Saved privately to Living Vocabulary",
 	} {
 		if !strings.Contains(phraseChoicesHTML, want) {
 			t.Errorf("embedded phrase choices UI does not contain %q", want)

@@ -61,12 +61,11 @@ the new route before applying:
 
 The WARP profile includes only the route exposed by the tunnel root's
 `cloud_sql_private_route` output, routed through the `phrasely-production`
-tunnel. The imported local-domain fallback singleton remains in this state, but
-Terraform lifecycle-ignores its provider-normalized `domains` field so an
-application-routing change cannot rewrite an unrelated account-wide list.
-Inspect and change fallback domains only through a separate explicitly reviewed
-operation. Treat each Terraform plan as the approval boundary for changes to
-this account-wide profile.
+tunnel. The imported local-domain fallback singleton is authoritative in this
+root with an explicitly empty `domains` list. Each plan must expose any
+out-of-band fallback-domain drift; review an intentional fallback-domain change
+separately before applying this account-wide singleton. Treat each Terraform
+plan as the approval boundary for changes to this account-wide profile.
 
 ```sh
 make plan  TF_TARGET=cloudflare/tunnel

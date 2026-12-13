@@ -82,14 +82,6 @@ resource "cloudflare_zero_trust_device_default_profile_local_domain_fallback" "p
   account_id = var.cloudflare_account_id
   domains    = []
 
-  # Cloudflare/provider normalization can return account-managed fallback
-  # entries differently from the imported singleton state. Domain-routing
-  # changes must not rewrite this account-wide list as an unrelated side
-  # effect; review fallback-list changes as a separate operation.
-  lifecycle {
-    ignore_changes = [domains]
-  }
-
   depends_on = [cloudflare_zero_trust_device_default_profile.phrasely]
 }
 

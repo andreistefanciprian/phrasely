@@ -559,7 +559,7 @@
             button.disabled = true;
             button.className = "save-button saved";
             button.textContent = "✓ Saved";
-            status.textContent = "Saved privately with Vocabulary Buddy";
+            status.textContent = "Saved privately to Living Vocabulary";
           }
 
           button.addEventListener("click", async () => {
@@ -576,7 +576,7 @@
               }
               button.className = "save-button saved";
               button.textContent = "✓ Saved";
-              status.textContent = "Saved privately with Vocabulary Buddy";
+              status.textContent = "Saved privately to Living Vocabulary";
               savedChoiceIndexes.add(index);
               persistWidgetState();
             } catch (error) {

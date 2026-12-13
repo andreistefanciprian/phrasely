@@ -90,8 +90,10 @@ Implementation agents update documentation directly affected by their work. Use 
   `assets.livingvocabulary.com` serves editorial audio.
 - **Naming boundary** — Living Vocabulary and Vocabulary Buddy are the public
   names. Existing `phrasely` Go modules, database/bucket names, Terraform
-  state/resource identifiers, response headers, JavaScript globals, and app ID
-  remain stable internal contracts. Plugin, skill, and MCP Apps identifiers use
+  provider-side resource names and IDs, response headers, JavaScript globals,
+  and app ID remain stable internal contracts. Terraform addresses may be
+  renamed only with explicit `moved` blocks that preserve state and avoid
+  resource replacement. Plugin, skill, and MCP Apps identifiers use
   `vocabulary-buddy` because the integration has not yet been published.
 - **Frontend** (Go SSR, port 3000) — internal-only Cloud Run service exposed
   publicly through Cloudflare Tunnel and the regional internal load balancer;

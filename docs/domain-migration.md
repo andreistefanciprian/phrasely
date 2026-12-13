@@ -20,7 +20,8 @@ old MCP DNS record remains available for routing rollback, and the old asset
 hostname remains available while cached or indexed URLs age out. Existing
 old-host MCP connections cease to be valid when canonical discovery metadata
 is deployed, as called out in the sequence below. Internal `phrasely` resource
-names and Terraform addresses remain stable.
+names and provider-side IDs remain stable. The committed Terraform `moved`
+blocks rename selected state addresses without replacing those resources.
 
 ## Ownership and dependency order
 
