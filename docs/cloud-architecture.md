@@ -1,6 +1,6 @@
 # Google Cloud production architecture record
 
-Phrasely runs entirely on Google Cloud application and database services, with
+Living Vocabulary runs entirely on Google Cloud application and database services, with
 Cloudflare providing public DNS and private origin ingress. This document
 records the resulting architecture and its intentional boundaries. Operational
 details live in [`cloud-run.md`](cloud-run.md),
@@ -13,7 +13,7 @@ details live in [`cloud-run.md`](cloud-run.md),
 Public users                         ChatGPT
      |                                  |
      v                                  v
-<frontend-hostname>             <mcp-hostname>
+livingvocabulary.com        mcp.livingvocabulary.com
      |                                  |
      +------------ Cloudflare ----------+
                        |
@@ -39,8 +39,8 @@ Enrolled operator -> WARP -> Cloudflare Tunnel -> Cloud SQL private /32
 
 The internal load balancer uses one forwarding rule and three host routes:
 
-- `<frontend-hostname>` -> frontend serverless NEG
-- `<mcp-hostname>` -> MCP serverless NEG
+- configured frontend Host headers -> frontend serverless NEG
+- configured MCP Host headers -> MCP serverless NEG
 - `<api-private-hostname>` -> API serverless NEG
 
 Only frontend and MCP receive public Cloudflare routes. The API hostname exists
@@ -54,7 +54,7 @@ ingress and have their default `run.app` routes disabled.
 - Frontend and MCP have separate runtime identities and scoped API
   `roles/run.invoker` grants.
 - Each caller sends a Google ID token in `X-Serverless-Authorization` while the
-  user's Phrasely JWT or OAuth token remains in `Authorization`.
+  user's Living Vocabulary JWT or OAuth token remains in `Authorization`.
 - The API pins an explicit numeric database-secret version and reaches
   private-IP Cloud SQL through `PRIVATE_RANGES_ONLY` Direct VPC egress.
 - Database credentials and secret versions remain operator-managed and outside
@@ -101,6 +101,8 @@ Each Terraform root has independent GCS state. Cross-root dependencies use
 - Review and save every Terraform plan before apply.
 - Never delete Cloud SQL, backups, dumps, or old secret versions as part of an
   application rollback.
+- Keep public DNS, tunnel ingress, and load-balancer Host rules aligned for each
+  public hostname.
 
 ## Production commissioning and validation record
 

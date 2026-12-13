@@ -75,6 +75,9 @@ func TestMCPCurrentProtocolDiscoveryListsTools(t *testing.T) {
 	if initializeResult.ProtocolVersion != "2026-07-28" {
 		t.Fatalf("negotiated protocol = %q, want 2026-07-28", initializeResult.ProtocolVersion)
 	}
+	if initializeResult.ServerInfo == nil || initializeResult.ServerInfo.Name != "vocabulary-buddy" {
+		t.Fatalf("server implementation = %#v, want vocabulary-buddy", initializeResult.ServerInfo)
+	}
 	if session.ID() != "" {
 		t.Fatalf("stateless connection returned unexpected session ID %q", session.ID())
 	}

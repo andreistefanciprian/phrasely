@@ -4,5 +4,10 @@ frontend_hostname = "example.com"
 mcp_hostname      = "mcp.example.com"
 www_hostname      = "www.example.com"
 
-# cloudflare_api_token and cloudflare_zone_id are supplied through the
-# TF_VAR_* values loaded from infra/terraform/.env.
+legacy_frontend_hostname = "old.example.com"
+legacy_mcp_hostname      = "mcp.old.example.com"
+legacy_www_hostname      = "www.old.example.com"
+legacy_redirect_enabled  = false
+
+# cloudflare_api_token, canonical_zone_id, and legacy_zone_id are supplied
+# through TF_VAR_* values loaded from infra/terraform/.env.

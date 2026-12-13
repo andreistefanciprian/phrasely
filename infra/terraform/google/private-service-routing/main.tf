@@ -138,12 +138,12 @@ resource "google_compute_region_url_map" "private" {
   }
 
   host_rule {
-    hosts        = [var.mcp_hostname]
+    hosts        = var.mcp_hostnames
     path_matcher = "mcp"
   }
 
   host_rule {
-    hosts        = [var.frontend_hostname]
+    hosts        = var.frontend_hostnames
     path_matcher = "frontend"
   }
 

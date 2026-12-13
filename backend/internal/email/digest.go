@@ -85,9 +85,9 @@ type phraseMatch struct {
 }
 
 func renderPhraseDigest(phrases []DigestPhrase) (string, error) {
-	openURL := "https://getphrasely.com"
+	openURL := "https://livingvocabulary.com"
 	if len(phrases) > 0 {
-		openURL = "https://getphrasely.com/shuffle?id=" + phrases[0].ID
+		openURL = "https://livingvocabulary.com/shuffle?id=" + phrases[0].ID
 	}
 
 	viewPhrases := make([]digestPhraseView, len(phrases))

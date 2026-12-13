@@ -1,6 +1,6 @@
-# Phrasely
+# Living Vocabulary
 
-Production: [getphrasely.com](https://getphrasely.com)
+Production: [livingvocabulary.com](https://livingvocabulary.com)
 
 ## Stack
 
@@ -35,7 +35,7 @@ mcp/tools.go                            — MCP tool definitions (list_phrases, 
 mcp/ui.go                               — embedded MCP Apps resource registration + UI tool metadata
 mcp/ui/phrase-choices.html              — inline phrase-choice component; calls add_phrase through tools/call
 mcp/api.go                              — typed API client used by tools
-plugins/phrasely/                       — ChatGPT plugin manifest, vocabulary-companion skill, and branding
+plugins/vocabulary-buddy/               — Vocabulary Buddy plugin manifest, vocabulary-companion skill, and branding
 frontend/main.go                        — route registration, render helpers, security headers
 frontend/handlers.go                    — all page handlers + apiProxy
 frontend/templates/                     — html/template files (base.html, base-auth.html, navbar.html, ...)
@@ -46,6 +46,10 @@ frontend/templates/                     — html/template files (base.html, base
 **Cloud Run:** Before changing GCP Cloud Run Terraform, deployment workflows,
 the release-to-deploy flow, or troubleshooting a deployment, read
 [`docs/cloud-run.md`](docs/cloud-run.md).
+
+**Domain migration:** Temporary `getphrasely.com` compatibility, cutover,
+verification, rollback, and cleanup are documented only in
+[`docs/domain-migration.md`](docs/domain-migration.md).
 
 ## Documentation hook
 
@@ -81,6 +85,14 @@ Implementation agents update documentation directly affected by their work. Use 
 
 ## Deployment architecture
 
+- **Public origins** — `livingvocabulary.com` is the canonical frontend,
+  `mcp.livingvocabulary.com` is the Vocabulary Buddy MCP/OAuth origin, and
+  `assets.livingvocabulary.com` serves editorial audio.
+- **Naming boundary** — Living Vocabulary and Vocabulary Buddy are the public
+  names. Existing `phrasely` Go modules, database/bucket names, Terraform
+  state/resource identifiers, response headers, JavaScript globals, and app ID
+  remain stable internal contracts. Plugin, skill, and MCP Apps identifiers use
+  `vocabulary-buddy` because the integration has not yet been published.
 - **Frontend** (Go SSR, port 3000) — internal-only Cloud Run service exposed
   publicly through Cloudflare Tunnel and the regional internal load balancer;
   no nginx
@@ -151,7 +163,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `BASE_URL` | backend | `http://localhost:3000` | HTTP(S) frontend origin for magic links; must be explicitly set to a loopback origin to enable local token-link logging |
 | `API_HOST` | frontend, mcp | `http://localhost:8080` | Private API address (overridden in prod) |
 | `API_IDENTITY_AUDIENCE` | frontend, mcp | — | Optional locally; in Cloud Run, set from the API Terraform `service_url` output so each caller sends a Google ID token in `X-Serverless-Authorization` |
-| `AUDIO_PUBLIC_BASE_URL` | frontend | `https://assets.getphrasely.com` | Public origin for editorial landing-page audio |
+| `AUDIO_PUBLIC_BASE_URL` | frontend | `https://assets.livingvocabulary.com` | Public origin for editorial landing-page audio |
 | `OPENAI_API_KEY` | backend | — | Optional; embeddings and backend `/api/v1/phrases/curate` endpoint disabled if unset |
 | `ELEVENLABS_API_KEY` | backend | — | Optional; server-side credential for Shuffle phrase audio |
 | `ELEVENLABS_VOICE_ID` | backend | — | Optional; single voice used for phrase audio |

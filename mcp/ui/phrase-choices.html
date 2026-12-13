@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phrasely phrase choices</title>
+  <title>Vocabulary Buddy phrase choices</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -317,7 +317,7 @@
         return new Promise((resolve, reject) => {
           const timeout = window.setTimeout(() => {
             pendingRequests.delete(id);
-            reject(new Error("Phrasely did not respond. Please try again."));
+            reject(new Error("Vocabulary Buddy did not respond. Please try again."));
           }, timeoutMs);
           pendingRequests.set(id, { resolve, reject, timeout });
         });
@@ -326,8 +326,8 @@
       const standardConnection = request("ui/initialize", {
         protocolVersion: "2026-01-26",
         // Identifies this embedded MCP Apps UI component to the host. It is
-        // independent of Phrasely's plugin and server release versions.
-        appInfo: { name: "phrasely-phrase-choices", version: "1.1.0" },
+        // independent of Vocabulary Buddy's plugin and server release versions.
+        appInfo: { name: "vocabulary-buddy-phrase-choices", version: "1.1.0" },
         appCapabilities: {}
       }, 5000).then((result) => {
         notify("ui/notifications/initialized");
@@ -552,14 +552,14 @@
           action.className = "action";
           const button = textElement("button", "save-button", "♡ Save");
           button.type = "button";
-          button.setAttribute("aria-label", `Save phrase ${index + 1} to Phrasely`);
+          button.setAttribute("aria-label", `Save phrase ${index + 1} with Vocabulary Buddy`);
           const status = textElement("div", "status", "");
           const isSaved = savedChoiceIndexes.has(index);
           if (isSaved) {
             button.disabled = true;
             button.className = "save-button saved";
             button.textContent = "✓ Saved";
-            status.textContent = "Saved privately to Phrasely";
+            status.textContent = "Saved privately with Vocabulary Buddy";
           }
 
           button.addEventListener("click", async () => {
@@ -572,11 +572,11 @@
             try {
               const response = await callAddPhrase(choice);
               if (response?.isError) {
-                throw new Error("Couldn’t save. Check your Phrasely connection and try again.");
+                throw new Error("Couldn’t save. Check your Vocabulary Buddy connection and try again.");
               }
               button.className = "save-button saved";
               button.textContent = "✓ Saved";
-              status.textContent = "Saved privately to Phrasely";
+              status.textContent = "Saved privately with Vocabulary Buddy";
               savedChoiceIndexes.add(index);
               persistWidgetState();
             } catch (error) {

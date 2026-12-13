@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	phraseChoicesTemplateURI  = "ui://phrasely/phrase-choices-v3.html"
-	phraseChoicesWidgetDomain = "https://mcp.getphrasely.com"
+	phraseChoicesTemplateURI  = "ui://vocabulary-buddy/phrase-choices-v3.html"
+	phraseChoicesWidgetDomain = "https://mcp.livingvocabulary.com"
 	mcpAppHTMLMIMEType        = "text/html;profile=mcp-app"
 )
 
@@ -23,9 +23,9 @@ var phraseChoicesHTML string
 func registerResources(server *mcp.Server) {
 	server.AddResource(&mcp.Resource{
 		URI:         phraseChoicesTemplateURI,
-		Name:        "phrasely-phrase-choices",
-		Title:       "Phrasely phrase choices",
-		Description: "Inline phrase choices with one-click saving to Phrasely.",
+		Name:        "vocabulary-buddy-phrase-choices",
+		Title:       "Vocabulary Buddy phrase choices",
+		Description: "Inline phrase choices with one-click saving through Vocabulary Buddy.",
 		MIMEType:    mcpAppHTMLMIMEType,
 	}, func(context.Context, *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{

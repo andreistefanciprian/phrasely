@@ -4,8 +4,13 @@ variable "cloudflare_api_token" {
   sensitive   = true
 }
 
-variable "cloudflare_zone_id" {
-  description = "Cloudflare zone ID containing the public application hostnames."
+variable "canonical_zone_id" {
+  description = "Cloudflare zone ID for the canonical public application domain."
+  type        = string
+}
+
+variable "legacy_zone_id" {
+  description = "Cloudflare zone ID for the legacy application domain retained for redirects."
   type        = string
 }
 
@@ -30,6 +35,27 @@ variable "mcp_hostname" {
 }
 
 variable "www_hostname" {
+  description = "Canonical www hostname redirected to the canonical frontend hostname."
+  type        = string
+}
+
+variable "legacy_frontend_hostname" {
+  description = "Legacy apex hostname redirected to the canonical frontend hostname."
+  type        = string
+}
+
+variable "legacy_mcp_hostname" {
+  description = "Compatibility MCP hostname routed through the production tunnel."
+  type        = string
+}
+
+variable "legacy_www_hostname" {
   description = "Legacy www hostname redirected to the canonical frontend hostname."
   type        = string
+}
+
+variable "legacy_redirect_enabled" {
+  description = "Whether legacy apex and WWW requests redirect to the canonical frontend."
+  type        = bool
+  default     = false
 }

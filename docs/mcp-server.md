@@ -61,7 +61,7 @@ PKCE is mandatory). Redirect URIs are pinned at registration and validated on ev
 ### `/authorize` (frontend, public)
 
 If the request has a valid `auth_token` cookie (existing magic-link session), shows a
-consent screen ("Allow access to your Phrasely phrases?") and issues an authorization
+consent screen ("ChatGPT wants access to the phrases you saved with Vocabulary Buddy") and issues an authorization
 code via an internal call to `backend`. If not logged in, redirects into the magic-link
 flow, then bounces back to `/authorize` to complete.
 
@@ -113,7 +113,7 @@ sequenceDiagram
         U->>FE: click magic link from email
         FE->>U: set auth_token cookie, redirect back to /authorize
     end
-    FE->>U: consent screen - Allow access to your Phrasely phrases?
+    FE->>U: consent screen - ChatGPT wants access to Vocabulary Buddy phrases
     U->>FE: POST /authorize/approve
     FE->>API: POST /internal/oauth/authorize {client_id, redirect_uri, code_challenge, user_id}
     API->>DB: INSERT oauth_authorization_codes (code_challenge, user_id, client_id, redirect_uri, expires_at=+60s)
@@ -182,7 +182,7 @@ Exploration, presentation, and saving are separate stages:
 
 The phrase-choice component is a versioned MCP resource:
 
-- URI: `ui://phrasely/phrase-choices-v3.html`
+- URI: `ui://vocabulary-buddy/phrase-choices-v3.html`
 - MIME type: `text/html;profile=mcp-app`
 - Source: `mcp/ui/phrase-choices.html`, embedded into the MCP binary with `go:embed`
 - Owner: only `render_phrase_choices` references the resource through `_meta.ui.resourceUri`

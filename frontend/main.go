@@ -22,7 +22,7 @@ type application struct {
 	audioPublicBaseURL string
 }
 
-const defaultAudioPublicBaseURL = "https://assets.getphrasely.com"
+const defaultAudioPublicBaseURL = "https://assets.livingvocabulary.com"
 
 func main() {
 	// Configure structured JSON logging first so every subsequent log line
@@ -79,6 +79,11 @@ func main() {
 	mux.HandleFunc("/llms.txt", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
 		f, _ := files.ReadFile("static/llms.txt")
+		w.Write(f)
+	})
+	mux.HandleFunc("/sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		f, _ := files.ReadFile("static/sitemap.xml")
 		w.Write(f)
 	})
 

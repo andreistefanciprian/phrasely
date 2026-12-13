@@ -10,7 +10,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const serverInstructions = `Phrasely supports this vocabulary-learning workflow: hear -> understand -> explore contexts -> choose -> save -> encounter again.
+const serverInstructions = `Vocabulary Buddy supports this vocabulary-learning workflow: hear -> understand -> explore contexts -> choose -> save -> encounter again.
 
 When the user clearly wants to save a finished phrase, call add_phrase. Treat "add it", "save it", "add this", "save this", and similar unambiguous requests as confirmation; do not ask again. Never save from a request that only asks for an explanation, definition, comparison, or rewrite. If the referenced phrase is ambiguous, ask which one. Construct the phrase, structured headwords, and note locally; there is no requirement to call explore_phrase first.
 
@@ -20,14 +20,14 @@ After applying explore_phrase, call render_phrase_choices once with exactly thre
 
 Include exactly one concise, save-ready teaching connection in the render_phrase_choices call. It appears as the third card (card 3) after the first two choices. Title it with the selected category—not "One useful connection"—choosing the strongest useful link: a likely confusable word first, then a meaningful opposite or contrast, a nuanced near-synonym, a register alternative, a common collocation or construction, a word-family link, a common mistake or meaning boundary, or finally a memorable association. Construct its phrase, structured headwords, and note using the add_phrase rules. When natural and useful, demonstrate the original and connected expressions together in one sentence and include both as headwords; otherwise teach only the connected expression. The note must explain their relationship or difference and when to use each. Never force or invent a weak connection, and do not repeat the connection outside the UI.
 
-Phrasely is a private, personal vocabulary companion for understanding, exploring, saving, retrieving, and practising English expressions from real life.
+Vocabulary Buddy is a private, personal vocabulary companion for understanding, exploring, saving, retrieving, and practising English expressions from real life.
 
 Tools:
 - list_phrases — return the user's complete, deduplicated vocabulary with meanings by default; use full for saved examples and structured headwords. Either format can be filtered by matching headword text.
 - sample_phrases — randomly select compact expression-to-meaning mappings for conversational reinforcement, with saved examples available on request.
-- explore_phrase — return Phrasely's learning instructions for understanding a word or expression and generating memorable contexts; it does not persist data.
+- explore_phrase — return Vocabulary Buddy's learning instructions for understanding a word or expression and generating memorable contexts; it does not persist data.
 - render_phrase_choices — display an original-or-personal context, a distinct personal context, and a personal learning connection as three saveable cards; it does not persist data.
-- add_phrase — persist one finished phrase entry to Phrasely.
+- add_phrase — persist one finished phrase entry with Vocabulary Buddy.
 
 After retrieving phrases, carry out the requested review or practice conversationally.`
 
@@ -93,12 +93,12 @@ func handleHealth(w http.ResponseWriter, _ *http.Request) {
 
 // newMCPHandler leaves discovery and tools/list public so a fresh ChatGPT
 // connection can discover each tool's OAuth security scheme. The transport is
-// stateless because Phrasely does not use server-initiated calls or resumability,
+// stateless because Vocabulary Buddy does not use server-initiated calls or resumability,
 // and MCP 2026-07-28 requires stateless Streamable HTTP. Tool calls return an
 // mcp/www_authenticate challenge unless the request carries a Bearer token.
 func newMCPHandler(api *apiClient, protectedResourceMetadataURL string) http.Handler {
 	return mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
-		s := mcp.NewServer(&mcp.Implementation{Name: "phrasely", Version: serverVersion}, &mcp.ServerOptions{
+		s := mcp.NewServer(&mcp.Implementation{Name: "vocabulary-buddy", Version: serverVersion}, &mcp.ServerOptions{
 			Instructions: serverInstructions,
 		})
 		s.AddReceivingMiddleware(logMCPDiscovery)

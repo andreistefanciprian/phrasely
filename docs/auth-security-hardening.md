@@ -1,8 +1,8 @@
 # Authentication Security Hardening
 
-This document records the current protections and recommended improvements for Phrasely's passwordless magic-link authentication flow. It focuses on risks users can realistically encounter: automated submissions, email flooding, junk account creation, token theft, and long-lived stolen sessions.
+This document records the current protections and recommended improvements for Living Vocabulary's passwordless magic-link authentication flow. It focuses on risks users can realistically encounter: automated submissions, email flooding, junk account creation, token theft, and long-lived stolen sessions.
 
-The recommendations are ordered by practical value for Phrasely's current size. They are not a requirement to build every possible security control.
+The recommendations are ordered by practical value for Living Vocabulary's current size. They are not a requirement to build every possible security control.
 
 ## Threat model
 
@@ -79,7 +79,7 @@ request link -> store pending email challenge -> verify link -> create/find user
 Normalize addresses consistently before lookup, rate limiting, and persistence:
 
 - Trim surrounding whitespace.
-- Lowercase the address for Phrasely's account identity rules.
+- Lowercase the address for Living Vocabulary's account identity rules.
 - Enforce a reasonable maximum length, such as 254 characters.
 - Add a case-insensitive database uniqueness guarantee, for example a unique index on `lower(email)`.
 
@@ -171,4 +171,4 @@ Monitoring should alert on bursts or sustained changes rather than individual in
 - [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
 - [OWASP Email Validation and Verification Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html)
 - [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
-- [Existing Phrasely magic-link architecture](auth-magic-link.md)
+- [Existing Living Vocabulary magic-link architecture](auth-magic-link.md)

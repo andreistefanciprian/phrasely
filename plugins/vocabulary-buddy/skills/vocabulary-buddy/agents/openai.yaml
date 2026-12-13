@@ -1,0 +1,15 @@
+interface:
+  display_name: "Vocabulary Buddy"
+  short_description: "Understand, save, and practise English phrases"
+  default_prompt: "Use Vocabulary Buddy to explain, save, or practise an English expression."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "vocabulary-buddy"
+      description: "Vocabulary Buddy tools for the user's private vocabulary collection"
+      transport: "streamable_http"
+      url: "https://mcp.livingvocabulary.com/mcp"
+
+policy:
+  allow_implicit_invocation: true

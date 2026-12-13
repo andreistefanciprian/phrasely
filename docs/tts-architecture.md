@@ -147,7 +147,7 @@ Cache-Control: private, no-cache
 `no-cache` allows browser storage but requires revalidation at the stable
 phrase-ID URL, preventing stale audio after the phrase is edited. Do not add
 `ETag` or `If-None-Match` handling initially; every page reload can revalidate
-through Phrasely and perform the inexpensive R2 lookup. The private R2 bucket
+through Living Vocabulary and perform the inexpensive R2 lookup. The private R2 bucket
 and object key are never exposed to the browser.
 
 ### Cache-miss behavior
@@ -220,7 +220,7 @@ The visual and interaction source of truth is the supplied
 `speech-button-handoff.md`, specifically its Turn 4 references (cards 4a, 4b,
 and 4c). Use its placement, speaker glyph, dimensions, typography, colors,
 motion, focus treatment, and responsive hit area. Do **not** use its Web Speech
-implementation instructions: Phrasely uses the authenticated ElevenLabs/R2
+implementation instructions: Living Vocabulary uses the authenticated ElevenLabs/R2
 flow in this plan, and the stored `Phrase.Phrase` remains the only speech input.
 
 Place a real `<button type="button">` in the existing Shuffle hint row, to the

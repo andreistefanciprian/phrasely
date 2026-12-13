@@ -8,12 +8,12 @@ output "api_private_origin" {
   value       = "http://${var.api_private_hostname}"
 }
 
-output "mcp_hostname" {
-  description = "MCP host header routed to the MCP serverless NEG."
-  value       = var.mcp_hostname
+output "mcp_hostnames" {
+  description = "MCP host headers routed to the MCP serverless NEG."
+  value       = var.mcp_hostnames
 }
 
-output "frontend_hostname" {
-  description = "Frontend host header routed to the frontend serverless NEG."
-  value       = var.frontend_hostname
+output "frontend_hostnames" {
+  description = "Frontend host headers routed to the frontend serverless NEG."
+  value       = var.frontend_hostnames
 }

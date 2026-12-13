@@ -59,7 +59,7 @@ func TestRenderPhraseDigestShowsMeaningOnce(t *testing.T) {
 	if !strings.Contains(html, `class="inline-meaning" style="color:#625CD9;font-size:0.88em;font-style:normal;">(sort and filter)</span>`) {
 		t.Error("rendered meaning does not use the smaller inline style")
 	}
-	if !strings.Contains(html, "https://getphrasely.com/shuffle?id=phrase-1") {
+	if !strings.Contains(html, "https://livingvocabulary.com/shuffle?id=phrase-1") {
 		t.Error("rendered email is missing its phrase deep link")
 	}
 	if strings.Count(html, "Manage digest settings or unsubscribe") != 1 {

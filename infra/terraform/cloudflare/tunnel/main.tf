@@ -19,6 +19,20 @@ data "terraform_remote_state" "cloud_sql" {
 locals {
   load_balancer_origin = "http://${data.terraform_remote_state.private_service_routing.outputs.load_balancer_ip}"
   database_network     = "${data.terraform_remote_state.cloud_sql.outputs.private_ip_address}/32"
+  frontend_ingress = [for hostname in var.frontend_hostnames : {
+    hostname = hostname
+    service  = local.load_balancer_origin
+    origin_request = {
+      http_host_header = hostname
+    }
+  }]
+  mcp_ingress = [for hostname in var.mcp_hostnames : {
+    hostname = hostname
+    service  = local.load_balancer_origin
+    origin_request = {
+      http_host_header = hostname
+    }
+  }]
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "phrasely" {
@@ -32,25 +46,11 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "phrasely" {
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.phrasely.id
 
   config = {
-    ingress = [
-      {
-        hostname = var.frontend_hostname
-        service  = local.load_balancer_origin
-        origin_request = {
-          http_host_header = var.frontend_hostname
-        }
-      },
-      {
-        hostname = var.mcp_hostname
-        service  = local.load_balancer_origin
-        origin_request = {
-          http_host_header = var.mcp_hostname
-        }
-      },
+    ingress = concat(local.frontend_ingress, local.mcp_ingress, [
       {
         service = "http_status:404"
       },
-    ]
+    ])
   }
 }
 
@@ -81,6 +81,14 @@ resource "cloudflare_zero_trust_device_default_profile" "phrasely" {
 resource "cloudflare_zero_trust_device_default_profile_local_domain_fallback" "phrasely" {
   account_id = var.cloudflare_account_id
   domains    = []
+
+  # Cloudflare/provider normalization can return account-managed fallback
+  # entries differently from the imported singleton state. Domain-routing
+  # changes must not rewrite this account-wide list as an unrelated side
+  # effect; review fallback-list changes as a separate operation.
+  lifecycle {
+    ignore_changes = [domains]
+  }
 
   depends_on = [cloudflare_zero_trust_device_default_profile.phrasely]
 }

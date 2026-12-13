@@ -42,12 +42,22 @@ variable "api_private_hostname" {
   type        = string
 }
 
-variable "mcp_hostname" {
-  description = "Public MCP hostname routed internally by host header."
-  type        = string
+variable "mcp_hostnames" {
+  description = "Public MCP Host headers routed to the MCP backend service."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.mcp_hostnames) > 0
+    error_message = "mcp_hostnames must contain at least one hostname."
+  }
 }
 
-variable "frontend_hostname" {
-  description = "Public frontend hostname routed internally by host header."
-  type        = string
+variable "frontend_hostnames" {
+  description = "Public frontend Host headers routed to the frontend backend service."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.frontend_hostnames) > 0
+    error_message = "frontend_hostnames must contain at least one hostname."
+  }
 }

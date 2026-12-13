@@ -1,4 +1,4 @@
-# Phrasely MCP Server
+# Vocabulary Buddy MCP Server
 
 Exposes `list_phrases`, `sample_phrases`, `explore_phrase`, `render_phrase_choices`, and `add_phrase` over MCP (Streamable HTTP), backed by the private `backend` API. `render_phrase_choices` owns an optional MCP Apps component with one-click Save actions.
 
@@ -28,7 +28,7 @@ life, and a learning connection grounded in another personal situation. It
 personalizes only from reliable context and does not invent personal facts.
 The assistant then calls `render_phrase_choices`. That read-only tool returns
 all three as structured, save-ready choices and is associated with
-`ui://phrasely/phrase-choices-v2.html`.
+`ui://vocabulary-buddy/phrase-choices-v3.html`.
 
 The UI displays the connection as the third saveable card. Its title names
 the selected category—for example, **A likely confusable word**, **A meaningful
@@ -123,7 +123,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "phrasely": {
+    "vocabulary-buddy": {
       "url": "http://localhost:8081/mcp"
     }
   }

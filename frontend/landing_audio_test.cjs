@@ -17,10 +17,10 @@ function element() {
 }
 
 test('manifest audio paths combine with the configured origin', () => {
-  assert.equal(audioURL('https://assets.getphrasely.com/', '/landing/hash.mp3'), 'https://assets.getphrasely.com/landing/hash.mp3');
-  assert.equal(audioURL('https://assets.getphrasely.com', 'https://evil.example/file.mp3'), '');
-  assert.equal(audioURL('https://assets.getphrasely.com', '//evil.example/file.mp3'), '');
-  assert.equal(audioURL('https://assets.getphrasely.com', ''), '');
+  assert.equal(audioURL('https://assets.livingvocabulary.com/', '/landing/hash.mp3'), 'https://assets.livingvocabulary.com/landing/hash.mp3');
+  assert.equal(audioURL('https://assets.livingvocabulary.com', 'https://evil.example/file.mp3'), '');
+  assert.equal(audioURL('https://assets.livingvocabulary.com', '//evil.example/file.mp3'), '');
+  assert.equal(audioURL('https://assets.livingvocabulary.com', ''), '');
 });
 
 test('controller uses STOP while loading and playing, then resets', async () => {

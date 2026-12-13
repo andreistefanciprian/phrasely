@@ -405,7 +405,7 @@ func TestShuffleAskChatGPTBuildsPromptForCurrentPhrase(t *testing.T) {
 		`Meaning: ${headword.meaning}`,
 		`ask me a natural question that makes me use the expression in my own answer`,
 		`Wait for my reply`,
-		`suggest that I save my best example back to Phrasely`,
+		`suggest that I save my best example with Vocabulary Buddy`,
 		`https://chatgpt.com/?q=${encodeURIComponent(askPrompt.textContent)}`,
 		`start a voice conversation to practise the expression out loud`,
 		`const bounds = askModal.getBoundingClientRect();`,
