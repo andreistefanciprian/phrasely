@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Sitemap: https://livingvocabulary.com/sitemap.xml
 
 # LLM crawler context
-# https://getphrasely.com/llms.txt
+# https://livingvocabulary.com/llms.txt

@@ -12,11 +12,11 @@ import (
 // and proxy OAuth requests. Both are injected via env vars so the same binary
 // works locally (http://localhost:...) and in production (https://...).
 type oauthConfig struct {
-	// mcpBaseURL is the public URL of this mcp server, e.g. https://mcp.getphrasely.com.
+	// mcpBaseURL is the public URL of this mcp server, e.g. https://mcp.livingvocabulary.com.
 	// Used as the OAuth issuer and to build token/register endpoint URLs.
 	mcpBaseURL string
 
-	// frontendBaseURL is the public URL of the frontend, e.g. https://getphrasely.com.
+	// frontendBaseURL is the public URL of the frontend, e.g. https://livingvocabulary.com.
 	// The /authorize consent screen lives there, not on mcp.
 	frontendBaseURL string
 }

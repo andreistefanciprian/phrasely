@@ -25,12 +25,17 @@ type Sender interface {
 
 // ResendSender sends emails via the Resend API.
 type ResendSender struct {
-	client *resend.Client
-	from   string
+	client          *resend.Client
+	from            string
+	frontendBaseURL string
 }
 
-func NewResendSender(apiKey, from string) *ResendSender {
-	return &ResendSender{client: resend.NewClient(apiKey), from: from}
+func NewResendSender(apiKey, from, frontendBaseURL string) *ResendSender {
+	return &ResendSender{
+		client:          resend.NewClient(apiKey),
+		from:            from,
+		frontendBaseURL: frontendBaseURL,
+	}
 }
 
 func (s *ResendSender) SendMagicLink(to, link string) error {
@@ -42,7 +47,7 @@ func (s *ResendSender) SendMagicLink(to, link string) error {
 	_, err = s.client.Emails.Send(&resend.SendEmailRequest{
 		From:    s.from,
 		To:      []string{to},
-		Subject: "Your Phrasely sign-in link",
+		Subject: "Your Living Vocabulary sign-in link",
 		Html:    html,
 	})
 	if err != nil {

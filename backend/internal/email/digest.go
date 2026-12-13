@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"log/slog"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -29,7 +30,7 @@ type DigestPhrase struct {
 }
 
 func (s *ResendSender) SendPhraseDigest(to string, phrases []DigestPhrase) error {
-	html, err := renderPhraseDigest(phrases)
+	html, err := renderPhraseDigest(s.frontendBaseURL, phrases)
 	if err != nil {
 		return fmt.Errorf("render phrase digest template: %w", err)
 	}
@@ -68,8 +69,9 @@ func (s *DisabledSender) SendPhraseDigest(_ string, _ []DigestPhrase) error {
 // deep-links to the digest's phrase on the shuffle page (always phrases[0] —
 // SendDue currently always sends exactly one phrase per digest).
 type phraseDigestView struct {
-	Phrases []digestPhraseView
-	OpenURL string
+	Phrases     []digestPhraseView
+	OpenURL     string
+	SettingsURL string
 }
 
 type digestPhraseView struct {
@@ -84,10 +86,10 @@ type phraseMatch struct {
 	index   int
 }
 
-func renderPhraseDigest(phrases []DigestPhrase) (string, error) {
-	openURL := "https://getphrasely.com"
+func renderPhraseDigest(frontendBaseURL string, phrases []DigestPhrase) (string, error) {
+	openURL := frontendBaseURL
 	if len(phrases) > 0 {
-		openURL = "https://getphrasely.com/shuffle?id=" + phrases[0].ID
+		openURL = frontendBaseURL + "/shuffle?id=" + url.QueryEscape(phrases[0].ID)
 	}
 
 	viewPhrases := make([]digestPhraseView, len(phrases))
@@ -96,7 +98,12 @@ func renderPhraseDigest(phrases []DigestPhrase) (string, error) {
 	}
 
 	var buf bytes.Buffer
-	if err := phraseDigestTmpl.Execute(&buf, phraseDigestView{Phrases: viewPhrases, OpenURL: openURL}); err != nil {
+	view := phraseDigestView{
+		Phrases:     viewPhrases,
+		OpenURL:     openURL,
+		SettingsURL: frontendBaseURL + "/settings",
+	}
+	if err := phraseDigestTmpl.Execute(&buf, view); err != nil {
 		return "", err
 	}
 	return buf.String(), nil

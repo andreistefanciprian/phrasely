@@ -1,6 +1,6 @@
 # Cloud SQL for PostgreSQL
 
-Creates Phrasely's private Cloud SQL PostgreSQL 18 instance and application
+Creates Living Vocabulary's private Cloud SQL PostgreSQL 18 instance and application
 database. The default is a zonal Cloud SQL Enterprise `db-g1-small` instance:
 an intentionally small starting point for the current two-person workload.
 Automatic disk growth makes storage expansion automatic, and the machine tier

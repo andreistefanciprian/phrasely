@@ -95,6 +95,11 @@ resource "google_cloud_run_v2_job" "phrase_digest" {
         }
 
         env {
+          name  = "BASE_URL"
+          value = var.base_url
+        }
+
+        env {
           name  = "EMAIL_FROM"
           value = var.email_from
         }

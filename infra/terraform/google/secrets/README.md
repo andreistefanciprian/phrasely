@@ -1,6 +1,6 @@
 # Secret Manager containers
 
-Creates the Secret Manager API and connector secret containers used by Phrasely. This root
+Creates the Secret Manager API and connector secret containers used by Living Vocabulary. This root
 does not create secret versions or accept secret values, so sensitive values do
 not enter Terraform configuration or state.
 

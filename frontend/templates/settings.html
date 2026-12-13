@@ -1,4 +1,4 @@
-{{define "title"}}Settings — Phrasely{{end}}
+{{define "title"}}Settings — Living Vocabulary{{end}}
 
 {{define "head"}}
 <meta name="robots" content="noindex">
@@ -216,7 +216,7 @@ async function exportPhrases(action) {
   }
 
   const date     = new Date().toISOString().slice(0, 10);
-  const filename = `phrasely-${date}.${ext}`;
+  const filename = `living-vocabulary-${date}.${ext}`;
   const blob     = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a   = document.createElement('a');

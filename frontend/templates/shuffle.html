@@ -1,4 +1,4 @@
-{{define "title"}}Phrasely{{end}}
+{{define "title"}}Living Vocabulary{{end}}
 
 {{define "head"}}
 <meta name="robots" content="noindex">
@@ -345,7 +345,7 @@
     const expressions = (item.headwords || []).map(headword =>
       `Expression: “${headword.canonical}”\nMeaning: ${headword.meaning}`
     ).join('\n');
-    return `Help me turn this Phrasely expression into something I can actually use.\n\nPhrase: “${item.phrase}”\n${expressions}\n\nBriefly explain the meaning and nuance, then give me one memorable example from my current life.\n\nNext, ask me a natural question that makes me use the expression in my own answer. Wait for my reply.\n\nWhen I answer, tell me if it sounds natural, improve it only if needed, and give me another situation to try it again.\n\nKeep it short and conversational. After I’ve used the expression naturally, suggest that I save my best example back to Phrasely and continue with another phrase.`;
+    return `Help me turn this saved expression into something I can actually use.\n\nPhrase: “${item.phrase}”\n${expressions}\n\nBriefly explain the meaning and nuance, then give me one memorable example from my current life.\n\nNext, ask me a natural question that makes me use the expression in my own answer. Wait for my reply.\n\nWhen I answer, tell me if it sounds natural, improve it only if needed, and give me another situation to try it again.\n\nKeep it short and conversational. After I’ve used the expression naturally, suggest that I save my best example with Vocabulary Buddy and continue with another phrase.`;
   }
 
   document.querySelectorAll('.ask-chatgpt-button').forEach(button => button.addEventListener('click', () => {

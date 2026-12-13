@@ -23,7 +23,7 @@ func SignJWT(userID string, secret string, ttl time.Duration) (string, error) {
 }
 
 // SignOAuthJWT creates an audience-restricted OAuth access token. The resource
-// identifier is also the issuer because Phrasely's MCP server hosts the public
+// identifier is also the issuer because Vocabulary Buddy's MCP server hosts the public
 // authorization-server and protected-resource metadata.
 func SignOAuthJWT(userID, secret, resource string, ttl time.Duration) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{

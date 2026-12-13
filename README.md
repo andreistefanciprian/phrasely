@@ -1,10 +1,13 @@
-# Phrasely
+# Living Vocabulary
 
-![Phrasely](frontend/static/logo.png)
+![Living Vocabulary](frontend/static/living-vocabulary-logo.png)
 
 A personal vocabulary tool for collecting English phrases from real life, with AI-powered curation and a word cloud that grows as you learn.
 
-Production: [getphrasely.com](https://getphrasely.com)
+Production: [livingvocabulary.com](https://livingvocabulary.com)
+
+Vocabulary Buddy connects ChatGPT to the private collection at
+`https://mcp.livingvocabulary.com/mcp`.
 
 ![Word bubble](frontend/static/bubble-preview.png)
 
@@ -24,11 +27,11 @@ Run Job scheduled daily at 8:30 AM Adelaide time.
 
 ## ChatGPT Plugin Flow
 
-The plugin bundles a vocabulary-companion skill with the existing Phrasely MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's phrase collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
+The Vocabulary Buddy plugin bundles a vocabulary-companion skill with the Vocabulary Buddy MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's Living Vocabulary collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
 
 ```mermaid
 flowchart TB
-    U["User in ChatGPT"] --> P["Phrasely plugin"]
+    U["User in ChatGPT"] --> P["Vocabulary Buddy plugin"]
     P --> S["Vocabulary companion skill"]
     S --> I{"User intent"}
 
@@ -46,20 +49,21 @@ flowchart TB
 
     I -->|"Retrieve / practise"| R
 
-    subgraph MCP["Phrasely MCP tools"]
+    subgraph MCP["Vocabulary Buddy MCP tools"]
         Q["explore_phrase<br/>Get learning guidance"]
         V
         A["add_phrase"]
         R["list_phrases<br/>sample_phrases"]
     end
 
-    A --> API["Phrasely API"]
+    A --> API["Living Vocabulary API"]
     R --> API
     API --> DB[("PostgreSQL")]
 ```
 
 ## Documentation
 
+- [Domain migration runbook](docs/domain-migration.md) — temporary cutover, verification, rollback, and cleanup procedure
 - [Cloud Run deployments](docs/cloud-run.md) — production architecture, releases, and operations
 - [Cloud production architecture](docs/cloud-architecture.md) — topology, ownership, security boundaries, and commissioning record
 - [Cloud SQL runbook](docs/cloud-sql-runbook.md) — WARP access, reports, and logical backups

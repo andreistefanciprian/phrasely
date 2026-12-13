@@ -21,7 +21,7 @@ readonly ELEVENLABS_USE_SPEAKER_BOOST="${ELEVENLABS_USE_SPEAKER_BOOST:-true}"
 readonly ELEVENLABS_SPEED="${ELEVENLABS_SPEED:-1.0}"
 readonly R2_S3_ENDPOINT="${R2_S3_ENDPOINT:-https://59ca0a9690b257b1cf11c6537737c3f8.r2.cloudflarestorage.com}"
 readonly R2_BUCKET_NAME="${R2_BUCKET_NAME:-phrasely-public-audio}"
-readonly PUBLIC_AUDIO_BASE_URL="${PUBLIC_AUDIO_BASE_URL:-https://assets.getphrasely.com}"
+readonly PUBLIC_AUDIO_BASE_URL="${PUBLIC_AUDIO_BASE_URL:-https://assets.livingvocabulary.com}"
 readonly CACHE_CONTROL="public, max-age=31536000, immutable"
 
 # EXIT traps run after main returns, so cleanup state must live at script scope

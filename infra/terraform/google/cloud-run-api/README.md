@@ -103,7 +103,7 @@ The frontend Terraform root grants that role to its own runtime identity after
 reading this root's service name from remote state.
 
 The frontend sends a Google-signed ID token in
-`X-Serverless-Authorization`, leaving the user's Phrasely JWT in
+`X-Serverless-Authorization`, leaving the user's Living Vocabulary JWT in
 `Authorization`. Existing consumers use this root's compatibility
 `service_url` output; it and the clearer `service_identity_audience` output both
 return the explicit stable audience rather than the disabled route URI.

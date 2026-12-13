@@ -44,7 +44,7 @@ func TestPrepareDigestPhraseLeavesUnrelatedParentheses(t *testing.T) {
 }
 
 func TestRenderPhraseDigestShowsMeaningOnce(t *testing.T) {
-	html, err := renderPhraseDigest([]DigestPhrase{{
+	html, err := renderPhraseDigest("https://vocabulary.example", []DigestPhrase{{
 		ID:        "phrase-1",
 		Headwords: []db.Headword{{Text: "sieve", Canonical: "sieve", Meaning: "sort and filter"}},
 		Phrase:    "I have to sieve the useful information from the noise.",
@@ -59,16 +59,32 @@ func TestRenderPhraseDigestShowsMeaningOnce(t *testing.T) {
 	if !strings.Contains(html, `class="inline-meaning" style="color:#625CD9;font-size:0.88em;font-style:normal;">(sort and filter)</span>`) {
 		t.Error("rendered meaning does not use the smaller inline style")
 	}
-	if !strings.Contains(html, "https://getphrasely.com/shuffle?id=phrase-1") {
+	if !strings.Contains(html, "https://vocabulary.example/shuffle?id=phrase-1") {
 		t.Error("rendered email is missing its phrase deep link")
+	}
+	if !strings.Contains(html, `href="https://vocabulary.example/settings"`) {
+		t.Error("rendered email is missing its configured settings link")
 	}
 	if strings.Count(html, "Manage digest settings or unsubscribe") != 1 {
 		t.Error("rendered email should contain one combined settings link")
 	}
 }
 
+func TestRenderPhraseDigestUsesConfiguredRootWithoutPhrases(t *testing.T) {
+	html, err := renderPhraseDigest("https://vocabulary.example", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(html, `href="https://vocabulary.example/settings"`) {
+		t.Error("rendered email is missing its configured settings link")
+	}
+	if strings.Contains(html, "livingvocabulary.com") {
+		t.Error("rendered email contains a hard-coded production origin")
+	}
+}
+
 func TestRenderPhraseDigestIncludesDarkModeStyles(t *testing.T) {
-	html, err := renderPhraseDigest([]DigestPhrase{{
+	html, err := renderPhraseDigest("https://vocabulary.example", []DigestPhrase{{
 		ID:        "phrase-dark",
 		Headwords: []db.Headword{{Text: "sieve", Canonical: "sieve", Meaning: "sort and filter"}},
 		Phrase:    "I have to sieve the useful information from the noise.",
@@ -113,7 +129,7 @@ func TestRenderPhraseDigestUsesBulletSeparatedHeadwords(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			html, err := renderPhraseDigest([]DigestPhrase{{
+			html, err := renderPhraseDigest("https://vocabulary.example", []DigestPhrase{{
 				ID:        "phrase-multiple",
 				Headwords: testWords(tt.headwords),
 				Phrase:    tt.phrase,

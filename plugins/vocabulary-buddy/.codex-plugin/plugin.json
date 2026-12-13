@@ -1,12 +1,12 @@
 {
-  "name": "phrasely",
+  "name": "vocabulary-buddy",
   "version": "0.1.1",
   "description": "An AI-powered companion for understanding, exploring, saving, retrieving, and practising English phrases from real life.",
   "author": {
     "name": "Ciprian Andrei",
     "url": "https://github.com/andreistefanciprian"
   },
-  "homepage": "https://getphrasely.com",
+  "homepage": "https://livingvocabulary.com",
   "repository": "https://github.com/andreistefanciprian/phrasely",
   "keywords": [
     "english",
@@ -17,24 +17,24 @@
   "skills": "./skills/",
   "apps": "./.app.json",
   "interface": {
-    "displayName": "Phrasely",
+    "displayName": "Vocabulary Buddy",
     "shortDescription": "Turn real-life English into active vocabulary.",
-    "longDescription": "Understand expressions in context, turn rough notes into memorable entries, save them naturally, and practise them later with your private Phrasely collection.",
+    "longDescription": "Understand expressions in context, turn rough notes into memorable entries, save them naturally, and practise them later with Vocabulary Buddy.",
     "developerName": "Ciprian Andrei",
     "category": "Education",
     "capabilities": [
       "Read",
       "Write"
     ],
-    "websiteURL": "https://getphrasely.com",
-    "privacyPolicyURL": "https://getphrasely.com/privacy",
-    "termsOfServiceURL": "https://getphrasely.com/terms",
+    "websiteURL": "https://livingvocabulary.com",
+    "privacyPolicyURL": "https://livingvocabulary.com/privacy",
+    "termsOfServiceURL": "https://livingvocabulary.com/terms",
     "defaultPrompt": [
       "Help me understand an expression I just heard in a podcast.",
       "Let's chat. Weave in phrases from my collection and explain them subtly, but keep the conversation natural.",
       "Pick a random expression from my collection and let's practise it."
     ],
-    "composerIcon": "./assets/phrasely-logo.png",
-    "logo": "./assets/phrasely-logo.png"
+    "composerIcon": "./assets/vocabulary-buddy-logo.png",
+    "logo": "./assets/vocabulary-buddy-logo.png"
   }
 }

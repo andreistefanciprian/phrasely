@@ -17,7 +17,7 @@ Regional internal Application Load Balancer
    ▼
 Frontend Cloud Run (internal-only; pages + /fd/ proxy)
    │ private API host route
-   │ Authorization: Bearer <Phrasely JWT>
+   │ Authorization: Bearer <Living Vocabulary JWT>
    │ X-Serverless-Authorization: Bearer <Google ID token>
    ▼
 API Cloud Run (internal-only; IAM + JWT authenticated)
@@ -108,7 +108,7 @@ sequenceDiagram
 | Frontend exposure | Public hostname through Cloudflare Tunnel; Cloud Run ingress remains internal-only |
 | API exposure | Private load-balancer hostname only; no public Cloudflare route |
 | API transport auth | Google ID token in `X-Serverless-Authorization` |
-| Application auth | Phrasely JWT in `Authorization` |
+| Application auth | Living Vocabulary JWT in `Authorization` |
 
 ## Security trade-off
 

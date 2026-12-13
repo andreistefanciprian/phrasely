@@ -61,6 +61,16 @@ variable "resend_api_key_secret_id" {
   default     = "api-resend-api-key"
 }
 
+variable "base_url" {
+  description = "Public frontend origin used for Phrase Digest links."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[^/]+$", var.base_url))
+    error_message = "base_url must be an HTTPS origin without a trailing slash or path."
+  }
+}
+
 variable "email_from" {
   description = "Sender address used by the Phrase Digest worker."
   type        = string

@@ -38,7 +38,7 @@ func TestNewMailerOnlyLogsMagicLinksForLocalDevelopment(t *testing.T) {
 		{name: "explicit localhost", baseURL: "http://localhost:3000", baseURLSet: true, wantLogging: true},
 		{name: "explicit loopback", baseURL: "http://127.0.0.1:3000", baseURLSet: true, wantLogging: true},
 		{name: "default localhost", baseURL: "http://localhost:3000"},
-		{name: "production", baseURL: "https://getphrasely.com"},
+		{name: "production", baseURL: "https://livingvocabulary.com"},
 		{name: "invalid URL", baseURL: "://invalid"},
 	}
 

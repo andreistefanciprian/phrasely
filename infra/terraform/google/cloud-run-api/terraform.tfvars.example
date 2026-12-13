@@ -33,4 +33,4 @@ secret_environment_variables = {
   RESEND_API_KEY       = "api-resend-api-key"
 }
 
-email_from = "Phrasely <hello@example.com>"
+email_from = "Living Vocabulary <hello@example.com>"

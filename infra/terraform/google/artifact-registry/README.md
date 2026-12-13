@@ -2,7 +2,7 @@
 
 This Terraform root creates a private Docker repository, a Workload Identity
 Pool and GitHub OIDC provider, and a repository-level
-`roles/artifactregistry.writer` grant for Phrasely's federated GitHub identity.
+`roles/artifactregistry.writer` grant for Living Vocabulary's federated GitHub identity.
 
 Authentication uses direct Workload Identity Federation. It creates no service
 account and no long-lived JSON key. Trust is limited to the immutable GitHub

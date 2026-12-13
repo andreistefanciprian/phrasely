@@ -6,7 +6,7 @@ import (
 )
 
 func TestRenderMagicLinkIncludesDarkModeStyles(t *testing.T) {
-	html, err := renderMagicLink("reader@example.com", "https://getphrasely.com/auth-verify?token=test")
+	html, err := renderMagicLink("reader@example.com", "https://livingvocabulary.com/auth-verify?token=test")
 	if err != nil {
 		t.Fatal(err)
 	}
