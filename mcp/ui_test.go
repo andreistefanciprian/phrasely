@@ -20,3 +20,14 @@ func TestPhraseChoicesUsesVocabularyBuddyIdentity(t *testing.T) {
 		}
 	}
 }
+
+func TestPhraseChoicesUsesConfiguredWidgetDomain(t *testing.T) {
+	contents := phraseChoicesResourceContents("https://mcp.example.com")
+	ui, ok := contents.Meta["ui"].(map[string]any)
+	if !ok {
+		t.Fatalf("ui metadata = %#v", contents.Meta["ui"])
+	}
+	if got := ui["domain"]; got != "https://mcp.example.com" {
+		t.Fatalf("widget domain = %q, want configured MCP origin", got)
+	}
+}

@@ -43,6 +43,10 @@ standard `tools/call` bridge; the component never calls the backend directly
 and never handles Bearer tokens. The button is the user's save instruction.
 Rendering choices alone does not persist anything.
 
+The resource advertises the normalized `MCP_BASE_URL` as its widget domain, so
+local and deployed MCP Apps metadata use the same public origin as OAuth
+discovery.
+
 The component is plain HTML, CSS, and JavaScript embedded into the Go binary.
 It has no external runtime assets or build step. Clients without MCP Apps UI
 support continue with numbered conversational choices and direct `add_phrase`

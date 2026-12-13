@@ -76,7 +76,7 @@ func main() {
 
 	protectedResourceMetadataURL := strings.TrimRight(mcpBaseURL, "/") + "/.well-known/oauth-protected-resource"
 
-	mux.Handle("/mcp", newMCPHandler(api, protectedResourceMetadataURL))
+	mux.Handle("/mcp", newMCPHandler(api, protectedResourceMetadataURL, strings.TrimRight(mcpBaseURL, "/")))
 
 	slog.Info("mcp server listening", "port", port, "api", apiURL, "mcp_url", mcpBaseURL)
 	if err := http.ListenAndServe(":"+port, mux); err != nil {
@@ -96,13 +96,13 @@ func handleHealth(w http.ResponseWriter, _ *http.Request) {
 // stateless because Vocabulary Buddy does not use server-initiated calls or resumability,
 // and MCP 2026-07-28 requires stateless Streamable HTTP. Tool calls return an
 // mcp/www_authenticate challenge unless the request carries a Bearer token.
-func newMCPHandler(api *apiClient, protectedResourceMetadataURL string) http.Handler {
+func newMCPHandler(api *apiClient, protectedResourceMetadataURL, widgetDomain string) http.Handler {
 	return mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
 		s := mcp.NewServer(&mcp.Implementation{Name: "vocabulary-buddy", Version: serverVersion}, &mcp.ServerOptions{
 			Instructions: serverInstructions,
 		})
 		s.AddReceivingMiddleware(logMCPDiscovery)
-		registerResources(s)
+		registerResources(s, widgetDomain)
 		registerTools(s, api, protectedResourceMetadataURL)
 		return s
 	}, &mcp.StreamableHTTPOptions{Stateless: true})

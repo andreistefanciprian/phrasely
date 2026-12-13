@@ -58,7 +58,7 @@ func TestBearerToken(t *testing.T) {
 }
 
 func TestMCPCurrentProtocolDiscoveryListsTools(t *testing.T) {
-	server := httptest.NewServer(newMCPHandler(newAPIClient("http://unused"), "https://mcp.example.com/.well-known/oauth-protected-resource"))
+	server := httptest.NewServer(newMCPHandler(newAPIClient("http://unused"), "https://mcp.example.com/.well-known/oauth-protected-resource", "https://mcp.example.com"))
 	defer server.Close()
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1.0"}, nil)

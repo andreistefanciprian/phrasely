@@ -62,6 +62,7 @@ services:
     restart: "no"
     environment:
       DATABASE_URL: postgres://phrasely:phrasely@db:5432/phrasely?sslmode=disable
+      BASE_URL: http://localhost:3000
       LOG_LEVEL: ${LOG_LEVEL:-DEBUG}
       RESEND_API_KEY: ${RESEND_API_KEY}
       EMAIL_FROM: ${EMAIL_FROM}

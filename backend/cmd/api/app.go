@@ -124,7 +124,7 @@ func healthHandler(w http.ResponseWriter, _ *http.Request) {
 func newMailer(cfg config) email.Sender {
 	if cfg.resendAPIKey != "" && cfg.emailFrom != "" {
 		slog.Info("email enabled", "from", cfg.emailFrom)
-		return email.NewResendSender(cfg.resendAPIKey, cfg.emailFrom)
+		return email.NewResendSender(cfg.resendAPIKey, cfg.emailFrom, cfg.baseURL)
 	}
 
 	baseURL, err := url.Parse(cfg.baseURL)

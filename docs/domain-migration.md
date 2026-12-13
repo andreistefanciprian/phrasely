@@ -80,10 +80,12 @@ private API hostname.
    MCP/OAuth discovery, and a representative audio object before changing
    application-advertised URLs.
 7. Release the compatible API, MCP, frontend, and Phrase Digest images. Phrase
-   Digest uses the backend release version and must be deployed because its
-   image contains the canonical email links.
+   Digest uses the backend release version and must be deployed before its new
+   `BASE_URL` configuration is applied.
 8. Separately plan and apply `google/cloud-run-api` with
    `BASE_URL=https://livingvocabulary.com` and
+   `google/cloud-run-phrase-digest` with
+   `BASE_URL=https://livingvocabulary.com`; then apply
    `google/cloud-run-frontend` with
    `AUDIO_PUBLIC_BASE_URL=https://assets.livingvocabulary.com`.
 9. Plan and apply `google/cloud-run-mcp` with canonical MCP and frontend base
@@ -139,9 +141,10 @@ canonical path is repaired. After enabling them, set
 `cloudflare/public-routing` plan to restore compatibility routing. If an
 application-origin change is faulty, restore the previous Cloud Run public base
 URLs and deploy known-good API, MCP, frontend, and Phrase Digest images through
-the normal release path. The widget domain, frontend audio default, and email
-links are compiled into their respective images, so changing environment
-variables alone is not a complete application rollback.
+the normal release path. Digest links and the MCP widget domain follow
+`BASE_URL` and `MCP_BASE_URL`; restore those variables with the corresponding
+known-good images. The frontend audio origin also has a compiled local default,
+so retain its explicit production environment value during rollback.
 
 Do not roll back by destroying the shared tunnel, internal load balancer, R2
 bucket, Cloud Run services, DNS zones, Terraform state, or compatibility

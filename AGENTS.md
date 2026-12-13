@@ -111,7 +111,7 @@ Implementation agents update documentation directly affected by their work. Use 
   `psql`, `pg_dump`, `pg_restore`, or related client.
 - **Phrase Digest worker** — Cloud Scheduler invokes the Cloud Run Job at
   `30 8 * * *` in `Australia/Adelaide` (8:30 AM). The worker
-  needs `DATABASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM`.
+  needs `DATABASE_URL`, `BASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM`.
 - Terraform sets `LOG_LEVEL=DEBUG` on all four Cloud Run workloads for
   request-level and execution diagnostics.
 - Frontend proxies browser API calls: `/fd/*` → strips `/fd`, prepends `/api/v1`, forwards to private API with JWT from cookie
@@ -160,7 +160,7 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `DATABASE_URL` | backend | — | Required |
 | `JWT_SECRET` | backend | — | Required |
 | `PORT` | all | 8080/3000/8081 | Per service |
-| `BASE_URL` | backend | `http://localhost:3000` | HTTP(S) frontend origin for magic links; must be explicitly set to a loopback origin to enable local token-link logging |
+| `BASE_URL` | backend, phrase-digest | `http://localhost:3000` | HTTP(S) frontend origin for magic links and digest links; must be explicitly set to a loopback origin to enable local token-link logging |
 | `API_HOST` | frontend, mcp | `http://localhost:8080` | Private API address (overridden in prod) |
 | `API_IDENTITY_AUDIENCE` | frontend, mcp | — | Optional locally; in Cloud Run, set from the API Terraform `service_url` output so each caller sends a Google ID token in `X-Serverless-Authorization` |
 | `AUDIO_PUBLIC_BASE_URL` | frontend | `https://assets.livingvocabulary.com` | Public origin for editorial landing-page audio |

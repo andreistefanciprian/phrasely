@@ -11,6 +11,10 @@ Terraform sets `LOG_LEVEL=DEBUG` by default for execution diagnostics. Set
 `log_level` to another validated level in environment-specific tfvars when less
 verbose Cloud Logging is required.
 
+Terraform also sets `BASE_URL` to the validated public frontend origin. The
+worker uses that origin for every Phrase Digest link. Production uses
+`https://livingvocabulary.com`; change it only through a reviewed Job plan.
+
 The runtime identity can read only `api-database-url` and
 `api-resend-api-key`. Direct VPC egress through the application subnet lets the
 same job reaches private-IP Cloud SQL while
@@ -44,10 +48,11 @@ cp cloud-run-phrase-digest/backend.hcl.example cloud-run-phrase-digest/backend.h
 cp cloud-run-phrase-digest/terraform.tfvars.example cloud-run-phrase-digest/terraform.tfvars
 ```
 
-Set the state bucket, project, versioned image, deployer identity, sender, and
-the intended cron expression. Production uses `scheduler_paused = false` after
-a deliberate Cloud Run Job execution succeeded. Keep the safe default `true`
-in new environments.
+Set the state bucket, project, versioned image, deployer identity, public
+frontend origin, sender, and the intended cron expression. `base_url` must be
+an HTTPS origin without a trailing slash or path. Production uses
+`scheduler_paused = false` after a deliberate Cloud Run Job execution
+succeeded. Keep the safe default `true` in new environments.
 
 From `infra/terraform`:
 
@@ -61,8 +66,11 @@ make output TF_TARGET=google/cloud-run-phrase-digest
 
 Review the saved plan before applying it. Confirm that it creates one Cloud Run
 Job, two dedicated service accounts, exact secret-level grants, a job-level
-invoker grant, and the intended Scheduler state. It must not create a Cloud Run
-service, URL, load balancer, NEG, DNS record, or project-wide secret grant.
+invoker grant, the intended Scheduler state, and the reviewed `BASE_URL`. It
+must not create a Cloud Run service, URL, load balancer, NEG, DNS record, or
+project-wide secret grant. To roll back a frontend-origin change, restore the
+previous `base_url`, review the resulting Job-template-only plan, and apply this
+root; no image, IAM, ingress, secret, or network change is required.
 
 ## Configure GitHub Actions
 

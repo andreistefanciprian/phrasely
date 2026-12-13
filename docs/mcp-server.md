@@ -187,6 +187,9 @@ The phrase-choice component is a versioned MCP resource:
 - Source: `mcp/ui/phrase-choices.html`, embedded into the MCP binary with `go:embed`
 - Owner: only `render_phrase_choices` references the resource through `_meta.ui.resourceUri`
 
+The resource's widget domain is the normalized `MCP_BASE_URL` origin, keeping
+its MCP Apps metadata aligned with OAuth discovery in every environment.
+
 The render tool returns the same three `choices` in `structuredContent` that the
 component consumes. Each choice contains `phrase`, `headwords`, optional `note`,
 per-headword optional `source_url`, a short label, and an optional `recommended` flag. Choice

@@ -8,9 +8,8 @@ import (
 )
 
 const (
-	phraseChoicesTemplateURI  = "ui://vocabulary-buddy/phrase-choices-v3.html"
-	phraseChoicesWidgetDomain = "https://mcp.livingvocabulary.com"
-	mcpAppHTMLMIMEType        = "text/html;profile=mcp-app"
+	phraseChoicesTemplateURI = "ui://vocabulary-buddy/phrase-choices-v3.html"
+	mcpAppHTMLMIMEType       = "text/html;profile=mcp-app"
 )
 
 // phraseChoicesHTML is kept as a single, dependency-free document so the MCP
@@ -20,7 +19,7 @@ const (
 var phraseChoicesHTML string
 
 // registerResources attaches the optional MCP Apps UI resources to the server.
-func registerResources(server *mcp.Server) {
+func registerResources(server *mcp.Server, widgetDomain string) {
 	server.AddResource(&mcp.Resource{
 		URI:         phraseChoicesTemplateURI,
 		Name:        "vocabulary-buddy-phrase-choices",
@@ -29,28 +28,32 @@ func registerResources(server *mcp.Server) {
 		MIMEType:    mcpAppHTMLMIMEType,
 	}, func(context.Context, *mcp.ReadResourceRequest) (*mcp.ReadResourceResult, error) {
 		return &mcp.ReadResourceResult{Contents: []*mcp.ResourceContents{
-			{
-				URI:      phraseChoicesTemplateURI,
-				MIMEType: mcpAppHTMLMIMEType,
-				Text:     phraseChoicesHTML,
-				Meta: mcp.Meta{
-					"ui": map[string]any{
-						"domain":        phraseChoicesWidgetDomain,
-						"prefersBorder": true,
-						"csp": map[string]any{
-							"connectDomains":  []string{},
-							"resourceDomains": []string{},
-						},
-					},
-					// Compatibility for ChatGPT hosts that have not adopted ui.csp yet.
-					"openai/widgetCSP": map[string]any{
-						"connect_domains":  []string{},
-						"resource_domains": []string{},
-					},
-				},
-			},
+			phraseChoicesResourceContents(widgetDomain),
 		}}, nil
 	})
+}
+
+func phraseChoicesResourceContents(widgetDomain string) *mcp.ResourceContents {
+	return &mcp.ResourceContents{
+		URI:      phraseChoicesTemplateURI,
+		MIMEType: mcpAppHTMLMIMEType,
+		Text:     phraseChoicesHTML,
+		Meta: mcp.Meta{
+			"ui": map[string]any{
+				"domain":        widgetDomain,
+				"prefersBorder": true,
+				"csp": map[string]any{
+					"connectDomains":  []string{},
+					"resourceDomains": []string{},
+				},
+			},
+			// Compatibility for ChatGPT hosts that have not adopted ui.csp yet.
+			"openai/widgetCSP": map[string]any{
+				"connect_domains":  []string{},
+				"resource_domains": []string{},
+			},
+		},
+	}
 }
 
 func renderPhraseChoicesToolMeta() mcp.Meta {

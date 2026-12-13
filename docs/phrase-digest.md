@@ -31,7 +31,9 @@ runs goose migrations — the worker assumes the schema is already up to date.
 
 ## How it works
 
-1. Reads `DATABASE_URL`, `RESEND_API_KEY`, `EMAIL_FROM` from env.
+1. Reads `DATABASE_URL`, `BASE_URL`, `RESEND_API_KEY`, and `EMAIL_FROM` from
+   env. `BASE_URL` is the validated frontend origin used for the phrase and
+   settings links in each email.
 2. Calls `ListDigestRecipients` — fetches all users whose `frequency != 'disabled'`.
 3. For each recipient, calls `isDue`:
    - `last_sent_at IS NULL` → always due (first send).
