@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.21.0...frontend-v0.21.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **frontend:** restore shared navbar wordmark ([#363](https://github.com/andreistefanciprian/phrasely/issues/363)) ([48d7346](https://github.com/andreistefanciprian/phrasely/commit/48d73468cd862c09cd964cb411412e8c1cb43339))
+
 ## [0.21.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.20.0...frontend-v0.21.0) (2026-12-20)
 
 
