@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.15.0...mcp-v0.16.0) (2026-12-20)
+
+
+### Features
+
+* rebrand as Living Vocabulary ([#359](https://github.com/andreistefanciprian/phrasely/issues/359)) ([ea70fc7](https://github.com/andreistefanciprian/phrasely/commit/ea70fc78393539e778db9ee2d6dbe39f141abf40))
+
 ## [0.15.0](https://github.com/andreistefanciprian/phrasely/compare/mcp-v0.14.0...mcp-v0.15.0) (2026-12-07)
 
 
