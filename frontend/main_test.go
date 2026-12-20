@@ -153,6 +153,8 @@ func TestPrivacyPage(t *testing.T) {
 		"OpenAI",
 		"Data retention and deletion",
 		"Waiting list signups",
+		`src="/static/icon-259px.png" alt="" aria-hidden="true"`,
+		`<span class="brand-wordmark">Living Vocabulary</span>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("response does not contain %q", want)
@@ -174,6 +176,8 @@ func TestPrivacyPageUsesAuthenticatedNavWhenSignedIn(t *testing.T) {
 	body := w.Body.String()
 	for _, want := range []string{
 		`id="navbar"`,
+		`src="/static/icon-259px.png" alt="" aria-hidden="true"`,
+		`<span class="brand-wordmark">Living Vocabulary</span>`,
 		`href="/bubble"`,
 		`id="account-menu"`,
 		`href="/settings"`,
