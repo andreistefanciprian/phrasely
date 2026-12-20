@@ -1,6 +1,6 @@
 # Google Cloud Terraform
 
-This directory contains the Terraform code for Phrasely on Google Cloud.
+This directory contains the Terraform code for Living Vocabulary on Google Cloud.
 Each subdirectory manages one part of the infrastructure and has its own README.
 
 | Folder | What it creates |

@@ -24,6 +24,12 @@ only the Cloud SQL private `/32` through an include-mode WARP profile. This
 path does not publish Cloud SQL and does not replace database authentication or
 TLS.
 
+The canonical public origins are `https://livingvocabulary.com` for the
+frontend, `https://mcp.livingvocabulary.com` for MCP, and
+`https://assets.livingvocabulary.com` for editorial audio. Internal `phrasely`
+service, state, database, bucket, and header identifiers remain stable
+implementation names.
+
 Terraform sets `LOG_LEVEL=DEBUG` on the frontend, API, MCP, and Phrase Digest
 Cloud Run workloads. This enables request-level diagnostics across the full
 production path and increases Cloud Logging volume. To reduce verbosity, change
@@ -292,7 +298,7 @@ default remains `true` for new environments.
 
 The frontend uses Direct VPC egress for private ranges and calls
 `http://<api-private-hostname>`. It sends a Google-signed ID token in
-`X-Serverless-Authorization`; the existing Phrasely JWT remains in
+`X-Serverless-Authorization`; the existing Living Vocabulary JWT remains in
 `Authorization`. The token uses the API's explicit
 `service_identity_audience`, which remains the original Cloud Run HTTPS origin
 after the default `run.app` route is disabled. Route availability and token
@@ -322,6 +328,12 @@ The root reads Cloud SQL remote state, so apply `google/cloud-sql` before
 planning it. Follow the tunnel runbook for singleton-profile state transfer,
 connector-token bootstrap, private database validation, and production routing
 operations.
+
+## Temporary domain migration runbook
+
+The one-time domain cutover procedure is maintained separately in
+[`domain-migration.md`](domain-migration.md). Remove that temporary runbook and
+this pointer after its cleanup criteria are satisfied.
 
 ## Manual rebuild or redeploy
 

@@ -1,6 +1,6 @@
 # Terraform infrastructure
 
-Phrasely's Google Cloud and Cloudflare infrastructure is defined here with
+Living Vocabulary's Google Cloud and Cloudflare infrastructure is defined here with
 Terraform. It includes Cloud Run services and deployment identities, the
 private network and load balancer, Cloud SQL foundation, Cloudflare Tunnel and
 production routing, and two [Cloudflare R2](https://developers.cloudflare.com/r2/)
@@ -15,7 +15,7 @@ can never expose a user's private audio.
 | [`google/artifact-registry/`](google/artifact-registry/README.md) | Docker registry and GitHub Actions keyless authentication |
 | [`google/cloud-sql/`](google/cloud-sql/README.md) | Private PostgreSQL 18 instance, backups, and recovery foundation |
 | [`cloudflare/r2-private-audio/`](cloudflare/r2-private-audio/README.md) | Private bucket for signed-in users' phrase audio |
-| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `<assets-hostname>` |
+| [`cloudflare/r2-public-audio/`](cloudflare/r2-public-audio/README.md) | Public bucket for landing-page audio on `assets.livingvocabulary.com` |
 | [`cloudflare/tunnel/`](cloudflare/tunnel/README.md) | Cloudflare Tunnel, private frontend/MCP ingress, and least-privilege WARP route to Cloud SQL |
 | [`cloudflare/public-routing/`](cloudflare/public-routing/README.md) | Production DNS routing through the tunnel |
 

@@ -17,12 +17,21 @@ variable "cloudflare_api_token" {
   }
 }
 
-variable "cloudflare_zone_id" {
-  description = "Cloudflare zone ID containing the public audio and application hostnames."
+variable "canonical_zone_id" {
+  description = "Cloudflare zone ID containing the canonical public audio and application hostnames."
   type        = string
   validation {
-    condition     = length(trimspace(var.cloudflare_zone_id)) > 0
-    error_message = "cloudflare_zone_id must not be empty."
+    condition     = length(trimspace(var.canonical_zone_id)) > 0
+    error_message = "canonical_zone_id must not be empty."
+  }
+}
+
+variable "legacy_zone_id" {
+  description = "Cloudflare zone ID containing the legacy public audio and application hostnames."
+  type        = string
+  validation {
+    condition     = length(trimspace(var.legacy_zone_id)) > 0
+    error_message = "legacy_zone_id must not be empty."
   }
 }
 
@@ -37,12 +46,17 @@ variable "public_r2_bucket_name" {
 }
 
 variable "public_hostname" {
-  description = "Public custom hostname through which landing-page audio is served."
+  description = "Canonical public custom hostname through which landing-page audio is served."
   type        = string
   validation {
     condition     = can(regex("^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$", var.public_hostname))
     error_message = "public_hostname must be a lowercase fully qualified hostname."
   }
+}
+
+variable "legacy_public_hostname" {
+  description = "Legacy public custom hostname retained while cached and indexed audio URLs age out."
+  type        = string
 }
 
 variable "edge_ttl_seconds" {
@@ -56,11 +70,21 @@ variable "edge_ttl_seconds" {
 }
 
 variable "mcp_hostname" {
-  description = "MCP hostname that must never be cached."
+  description = "Canonical MCP hostname that must never be cached."
   type        = string
 }
 
 variable "frontend_hostname" {
-  description = "Frontend hostname containing the OAuth authorization endpoint."
+  description = "Canonical frontend hostname containing the OAuth authorization endpoint."
+  type        = string
+}
+
+variable "legacy_mcp_hostname" {
+  description = "Compatibility MCP hostname that must never be cached."
+  type        = string
+}
+
+variable "legacy_frontend_hostname" {
+  description = "Compatibility frontend hostname containing the OAuth authorization endpoint."
   type        = string
 }

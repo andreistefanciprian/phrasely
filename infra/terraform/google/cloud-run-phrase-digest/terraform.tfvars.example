@@ -17,7 +17,8 @@ terraform_state_bucket = "your-terraform-state-bucket"
 # runtime identity receives access to only these two secret containers.
 database_url_secret_id    = "api-database-url"
 resend_api_key_secret_id  = "api-resend-api-key"
-email_from                = "Phrasely <hello@example.com>"
+base_url                  = "https://livingvocabulary.com"
+email_from                = "Living Vocabulary <hello@example.com>"
 log_level                 = "DEBUG"
 
 # Keep the trigger paused until a deliberate Cloud Run Job execution succeeds.

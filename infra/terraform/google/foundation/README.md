@@ -1,6 +1,6 @@
 # Google Cloud Foundation
 
-This directory manages the Google Cloud folders and projects used by Phrasely.
+This directory manages the Google Cloud folders and projects used by Living Vocabulary.
 
 It currently does four things:
 

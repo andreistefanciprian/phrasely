@@ -32,12 +32,22 @@ variable "tunnel_name" {
   default     = "phrasely-production"
 }
 
-variable "frontend_hostname" {
-  description = "Public frontend hostname."
-  type        = string
+variable "frontend_hostnames" {
+  description = "Public frontend hostnames served through the tunnel, in ingress-rule order."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.frontend_hostnames) > 0 && alltrue([for hostname in var.frontend_hostnames : length(trimspace(hostname)) > 0])
+    error_message = "frontend_hostnames must contain at least one non-empty hostname."
+  }
 }
 
-variable "mcp_hostname" {
-  description = "Public MCP hostname."
-  type        = string
+variable "mcp_hostnames" {
+  description = "Public MCP hostnames served through the tunnel, in ingress-rule order."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.mcp_hostnames) > 0 && alltrue([for hostname in var.mcp_hostnames : length(trimspace(hostname)) > 0])
+    error_message = "mcp_hostnames must contain at least one non-empty hostname."
+  }
 }

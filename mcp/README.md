@@ -1,4 +1,4 @@
-# Phrasely MCP Server
+# Vocabulary Buddy MCP Server
 
 Exposes `list_phrases`, `sample_phrases`, `explore_phrase`, `render_phrase_choices`, and `add_phrase` over MCP (Streamable HTTP), backed by the private `backend` API. `render_phrase_choices` owns an optional MCP Apps component with one-click Save actions.
 
@@ -28,7 +28,7 @@ life, and a learning connection grounded in another personal situation. It
 personalizes only from reliable context and does not invent personal facts.
 The assistant then calls `render_phrase_choices`. That read-only tool returns
 all three as structured, save-ready choices and is associated with
-`ui://phrasely/phrase-choices-v2.html`.
+`ui://vocabulary-buddy/phrase-choices-v3.html`.
 
 The UI displays the connection as the third saveable card. Its title names
 the selected category—for example, **A likely confusable word**, **A meaningful
@@ -42,6 +42,10 @@ card's Save button calls the existing OAuth-protected `add_phrase` tool through 
 standard `tools/call` bridge; the component never calls the backend directly
 and never handles Bearer tokens. The button is the user's save instruction.
 Rendering choices alone does not persist anything.
+
+The resource advertises the normalized `MCP_BASE_URL` as its widget domain, so
+local and deployed MCP Apps metadata use the same public origin as OAuth
+discovery.
 
 The component is plain HTML, CSS, and JavaScript embedded into the Go binary.
 It has no external runtime assets or build step. Clients without MCP Apps UI
@@ -123,7 +127,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "phrasely": {
+    "vocabulary-buddy": {
       "url": "http://localhost:8081/mcp"
     }
   }

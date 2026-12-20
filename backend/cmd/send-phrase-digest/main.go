@@ -4,7 +4,9 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -28,6 +30,11 @@ func main() {
 		slog.Error("DATABASE_URL is not set")
 		os.Exit(1)
 	}
+	baseURL, err := digestBaseURL(os.Getenv("BASE_URL"))
+	if err != nil {
+		slog.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -43,7 +50,7 @@ func main() {
 	resendKey := os.Getenv("RESEND_API_KEY")
 	emailFrom := os.Getenv("EMAIL_FROM")
 	if resendKey != "" && emailFrom != "" {
-		mailer = email.NewResendSender(resendKey, emailFrom)
+		mailer = email.NewResendSender(resendKey, emailFrom, baseURL)
 	} else {
 		mailer = &email.LogSender{}
 		slog.Warn("RESEND_API_KEY or EMAIL_FROM not set — digest logged to stdout")
@@ -58,6 +65,17 @@ func main() {
 		slog.Error("send phrase digest failed", "error", err)
 		os.Exit(1)
 	}
+}
+
+func digestBaseURL(raw string) (string, error) {
+	if raw == "" {
+		raw = "http://localhost:3000"
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || (parsed.Path != "" && parsed.Path != "/") || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return "", fmt.Errorf("BASE_URL must be an HTTP(S) origin without credentials, path, query, or fragment")
+	}
+	return parsed.Scheme + "://" + parsed.Host, nil
 }
 
 func parseLogLevel(s string) slog.Level {

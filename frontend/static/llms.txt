@@ -1,12 +1,12 @@
-# Phrasely
+# Living Vocabulary
 
 > A personal vocabulary tool for collecting English phrases from real life, with AI-powered curation and a word cloud that grows as you learn.
 
-Production: https://getphrasely.com
+Production: https://livingvocabulary.com
 
 ## What it does
 
-Phrasely helps you build a personal collection of English phrases you encounter in real life — books, articles, conversations. When you add a raw phrase, the AI curates it: it identifies the headword (the dictionary form), adds a usage note, and finds the Merriam-Webster link. Your collection is visualised as a word cloud (bubble) where words you revisit most appear largest.
+Living Vocabulary helps you build a personal collection of English phrases you encounter in real life — books, articles, conversations. When you add a raw phrase, the AI curates it: it identifies structured headwords, adds a usage note, and can attach Merriam-Webster links. Your collection is visualised as a word cloud (Bubble), and Shuffle helps you encounter saved vocabulary again. Vocabulary Buddy provides the same private collection inside ChatGPT for explanation, saving, retrieval, and practice.
 
 ## Key concepts
 

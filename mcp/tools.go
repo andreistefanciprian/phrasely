@@ -58,7 +58,7 @@ Do this locally. Do not persist anything — saving is a separate step handled b
 	- Use the note to explain the relationship or difference and when to use each expression in one or two short sentences. A single connection may mention a tightly related pair, such as a confusable word and the true opposite, when that materially improves understanding.
 	- Never force an unnatural opposite, invent a similarity, repeat the usage note, or turn the aside into a second lesson.`
 
-// registerTools attaches the Phrasely tools to the MCP server.
+// registerTools attaches the Vocabulary Buddy tools to the MCP server.
 func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadataURL string) {
 	// pFalse is a *bool pointing to false, used for pointer-typed ToolAnnotations fields.
 	pFalse := new(bool)
@@ -66,7 +66,7 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	mcp.AddTool(server, &mcp.Tool{
 		Meta:        oauthToolMeta(),
 		Name:        "list_phrases",
-		Title:       "List Phrasely phrases",
+		Title:       "List Vocabulary Buddy phrases",
 		InputSchema: listPhrasesInputSchema(),
 		Description: "By default, return the user's complete, deduplicated vocabulary with distinct contextual meanings in compact format, suitable for naturally reinforcing saved expressions during conversation. Use full for saved examples and structured headwords. Optionally filter either format by matching headword text.",
 		Annotations: &mcp.ToolAnnotations{
@@ -80,8 +80,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	mcp.AddTool(server, &mcp.Tool{
 		Meta:        oauthToolMeta(),
 		Name:        "sample_phrases",
-		Title:       "Sample Phrasely phrases",
-		Description: "Randomly select expressions from the user's Phrasely collection. The default compact format returns each expression with its contextual meaning, making it suitable for naturally reinforcing saved vocabulary throughout a conversation. Set format to with_examples for review, quizzes, or speaking practice that benefits from the saved example sentences. Do not use when the user wants a complete or recent list.",
+		Title:       "Sample Vocabulary Buddy phrases",
+		Description: "Randomly select expressions from the user's Vocabulary Buddy collection. The default compact format returns each expression with its contextual meaning, making it suitable for naturally reinforcing saved vocabulary throughout a conversation. Set format to with_examples for review, quizzes, or speaking practice that benefits from the saved example sentences. Do not use when the user wants a complete or recent list.",
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    true,
 			DestructiveHint: pFalse,
@@ -93,8 +93,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	mcp.AddTool(server, &mcp.Tool{
 		Meta:        noAuthToolMeta(),
 		Name:        "explore_phrase",
-		Title:       "Explore a phrase with Phrasely",
-		Description: `Explore a word, phrase, or expression the user encountered in real life. Use this when the user wants to understand an expression, refine the context in which they heard it, or build memorable examples they could realistically use in their own life. Return Phrasely's learning instructions for the assistant to apply locally, including one concise high-value learning connection. This tool does not call OpenAI and does not persist data. Do not use it when the user has already chosen a finished phrase and simply asks to save it.`,
+		Title:       "Explore a phrase with Vocabulary Buddy",
+		Description: `Explore a word, phrase, or expression the user encountered in real life. Use this when the user wants to understand an expression, refine the context in which they heard it, or build memorable examples they could realistically use in their own life. Return Vocabulary Buddy's learning instructions for the assistant to apply locally, including one concise high-value learning connection. This tool does not call OpenAI and does not persist data. Do not use it when the user has already chosen a finished phrase and simply asks to save it.`,
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    true,
 			DestructiveHint: pFalse,
@@ -106,8 +106,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	mcp.AddTool(server, &mcp.Tool{
 		Meta:        renderPhraseChoicesToolMeta(),
 		Name:        "render_phrase_choices",
-		Title:       "Show Phrasely phrase choices",
-		Description: `Render the final exploration created after explore_phrase as three interactive, save-ready Phrasely cards. The first two choices are contexts for the target expression. The third is one compact learning connection and uses the selected connection category as its label, never "One useful connection". This tool only presents content; it never saves by itself. The user can save any card from the UI, or continue using conversational selection when UI is unavailable. Do not use this tool when the user already gave a direct, unambiguous save instruction.`,
+		Title:       "Show Vocabulary Buddy phrase choices",
+		Description: `Render the final exploration created after explore_phrase as three interactive, save-ready Vocabulary Buddy cards. The first two choices are contexts for the target expression. The third is one compact learning connection and uses the selected connection category as its label, never "One useful connection". This tool only presents content; it never saves by itself. The user can save any card from the UI, or continue using conversational selection when UI is unavailable. Do not use this tool when the user already gave a direct, unambiguous save instruction.`,
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    true,
 			DestructiveHint: pFalse,
@@ -119,8 +119,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	mcp.AddTool(server, &mcp.Tool{
 		Meta:        oauthAppToolMeta(),
 		Name:        "add_phrase",
-		Title:       "Add a phrase to Phrasely",
-		Description: `Save one finished phrase entry to Phrasely. Construct the phrase, structured headwords, and note locally first — see each field's description for the construction rules — then call this tool. There is no need to call explore_phrase first if the user already supplied or chose a clear phrase. A clear request such as "add it", "save it", "add this one", or "add that to Phrasely" is already confirmation; do not ask again. Never call this tool for a request that only asks for an explanation, definition, or rewrite. Ask which phrase only if the reference is genuinely ambiguous and cannot be resolved from conversation context.`,
+		Title:       "Add a phrase with Vocabulary Buddy",
+		Description: `Save one finished phrase entry with Vocabulary Buddy. Construct the phrase, structured headwords, and note locally first — see each field's description for the construction rules — then call this tool. There is no need to call explore_phrase first if the user already supplied or chose a clear phrase. A clear request such as "add it", "save it", "add this one", or "add that to Vocabulary Buddy" is already confirmation; do not ask again. Never call this tool for a request that only asks for an explanation, definition, or rewrite. Ask which phrase only if the reference is genuinely ambiguous and cannot be resolved from conversation context.`,
 		Annotations: &mcp.ToolAnnotations{
 			ReadOnlyHint:    false,
 			DestructiveHint: pFalse,
@@ -130,8 +130,8 @@ func registerTools(server *mcp.Server, api *apiClient, protectedResourceMetadata
 	}, requireToolAuth("add_phrase", protectedResourceMetadataURL, addPhraseHandler(api)))
 }
 
-// oauthToolMeta declares that every Phrasely tool requires OAuth. Phrasely
-// currently grants one connector-wide permission, so the scopes array is empty.
+// oauthToolMeta declares that every collection-backed tool requires OAuth. The
+// connector currently grants one permission, so the scopes array is empty.
 // ChatGPT reads securitySchemes from _meta for MCP SDK compatibility.
 func oauthToolMeta() mcp.Meta {
 	return mcp.Meta{

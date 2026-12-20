@@ -1,11 +1,11 @@
 ---
-name: phrasely
-description: Use Phrasely as a real-time English vocabulary companion. Trigger when the user wants to understand, correct, compare, or practise an English word, phrase, idiom, expression, or example in context; save one through conversational requests such as "add it" or "save it"; retrieve saved phrases; or review and quiz their private Phrasely collection.
+name: vocabulary-buddy
+description: Use Vocabulary Buddy as a real-time English vocabulary companion. Trigger when the user wants to understand, correct, compare, or practise an English word, phrase, idiom, expression, or example in context; save one through conversational requests such as "add it" or "save it"; retrieve saved phrases; or review and quiz their private collection.
 ---
 
-# Phrasely
+# Vocabulary Buddy
 
-Treat Phrasely as a language companion, not a passive notebook. Optimize for the user's vocabulary intent, preserve their real-world context, and use only the MCP capabilities currently available.
+Treat Vocabulary Buddy as a language companion, not a passive notebook. Optimize for the user's vocabulary intent, preserve their real-world context, and use only the MCP capabilities currently available.
 
 ## Choose the tool
 
@@ -15,7 +15,7 @@ Treat Phrasely as a language companion, not a passive notebook. Optimize for the
 - `list_phrases` returns the complete, deduplicated canonical vocabulary with distinct contextual meanings by default. Use `format: "full"` for saved examples and structured headwords. Either format can be filtered by a case-insensitive partial headword match.
 - `sample_phrases` returns a random sample for review, quizzes, or speaking practice. Use a count from 1 to 10; do not use it when the user wants recent or complete results.
 
-Do not substitute a different Phrasely tool when the requested capability is unavailable. Phrasely currently has no MCP tool for semantic search, related phrases, editing, or deleting.
+Do not substitute a different Vocabulary Buddy tool when the requested capability is unavailable. Vocabulary Buddy currently has no MCP tool for semantic search, related phrases, editing, or deleting.
 
 ## Understand or improve an expression
 
@@ -58,7 +58,7 @@ Do not render choices after a direct, unambiguous instruction to save an already
 
 Resolve conversational references against the most recent phrase or choice set:
 
-- Treat “add it”, “save it”, “add this”, “save this”, “put this in Phrasely”, and equivalent direct requests as confirmation. Do not ask for confirmation again.
+- Treat “add it”, “save it”, “add this”, “save this”, “save this with Vocabulary Buddy”, “put this in Vocabulary Buddy”, and equivalent direct requests as confirmation. Do not ask for confirmation again.
 - Resolve “number 1”, “number 2”, “number 3”, or similar references against the three saveable cards.
 - Resolve “it”, “this”, or “that one” only when the user has one phrase clearly in focus: the only phrase presented or the user's explicit selection. When several choices remain visible, a recommendation alone does not disambiguate the write; require a number, the phrase itself, or an explicit reference such as “the recommended one”.
 - Treat a soft signal such as “that's worth keeping” as save intent only when exactly one phrase is clearly in focus. Otherwise ask which phrase to save.
@@ -91,9 +91,9 @@ If the user requests semantic search, related phrases, editing, deletion, or ano
 
 ## Authentication and failures
 
-`explore_phrase` and `render_phrase_choices` do not require access to the user's collection. `list_phrases`, `sample_phrases`, and `add_phrase` require the connected Phrasely account.
+`explore_phrase` and `render_phrase_choices` do not require access to the user's collection. `list_phrases`, `sample_phrases`, and `add_phrase` require an authenticated Vocabulary Buddy connection.
 
-- If authentication is requested, let the user connect Phrasely and retry only after access is available.
+- If authentication is requested, let the user connect Vocabulary Buddy and retry only after access is available.
 - Do not fall back to invented collection data when authentication, authorization, availability, or tool execution fails.
 - Do not claim a write succeeded unless `add_phrase` returned success.
 - Report failures briefly with the affected action and a useful next step. Never expose bearer tokens, raw internal IDs, or diagnostic payloads.

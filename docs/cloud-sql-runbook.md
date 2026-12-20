@@ -8,7 +8,7 @@ run reports, and create logical backups. See
 
 Prerequisites:
 
-- WARP is connected and the Phrasely tunnel is healthy.
+- WARP is connected and the Living Vocabulary tunnel is healthy.
 - Use a database role appropriate to the task.
 - Run PostgreSQL tools only in disposable `postgres:18` containers.
 - Use `sslmode=require` for direct Cloud SQL connections.

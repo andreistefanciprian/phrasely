@@ -1,7 +1,8 @@
 # Public landing-page phrase audio
 
-This document describes the proposed architecture for adding a **Listen** button
-to the phrases sourced from `frontend/home_shuffle_phrases.json`.
+This document describes the production architecture for the landing-page
+**Listen** button and phrases sourced from
+`frontend/home_shuffle_phrases.json`.
 
 The public bucket's Terraform lives in
 [`infra/terraform/cloudflare/r2-public-audio/`](../infra/terraform/cloudflare/r2-public-audio/README.md).
@@ -17,7 +18,7 @@ Use a second R2 bucket dedicated to public, editorial landing-page audio.
 | --- | --- | --- |
 | Proposed bucket | Existing `phrasely-audio` | New `phrasely-public-audio` |
 | Audience | Authenticated application users | Anyone visiting the landing page |
-| Delivery | Application-controlled | `<assets-hostname>` |
+| Delivery | Application-controlled | `assets.livingvocabulary.com` |
 | Contents | Generated application phrase audio | Fixed phrases from `home_shuffle_phrases.json` |
 | Access | Private S3 API only | Public reads through the custom domain |
 
@@ -36,7 +37,7 @@ offline audio publisher -----> ElevenLabs
 phrasely-public-audio (R2)
           |
           v
-<assets-hostname> (Cloudflare cache)
+assets.livingvocabulary.com (Cloudflare cache)
           |
           v
 landing-page Listen button
@@ -59,7 +60,7 @@ changing the landing page.
 - [ ] Implement the dedicated `infra/terraform/cloudflare/r2-public-audio/` Terraform root,
   keeping the existing private-bucket root and its state unchanged.
 - [ ] Create the `phrasely-public-audio` R2 bucket.
-- [ ] Connect `<assets-hostname>` as its public custom domain.
+- [ ] Connect `assets.livingvocabulary.com` as its public custom domain.
 - [ ] Explicitly disable the bucket's managed `r2.dev` domain.
 - [ ] Add a hostname-scoped Cloudflare Cache Rule with a long edge TTL.
 - [ ] Add the required variables and nonsensitive outputs.
@@ -106,7 +107,7 @@ committed to Git.
 Scope: consume the published manifest paths and add the user-facing interaction.
 
 - [ ] Add `AUDIO_PUBLIC_BASE_URL`, with production configured as
-  `https://<assets-hostname>`.
+  `https://assets.livingvocabulary.com`.
 - [ ] Combine the configured base URL with each phrase's `audio_path` without
   placing environment-specific full URLs in the manifest.
 - [ ] Add the landing-page **LISTEN** control using the Shuffle page's existing
@@ -131,7 +132,7 @@ Shuffle audio path.
 - [ ] All three PRs are reviewed and merged in order.
 - [ ] Production Terraform has been applied from the reviewed plan.
 - [ ] All landing phrases have verified public audio objects.
-- [ ] Production serves audio through `<assets-hostname>` with an edge
+- [ ] Production serves audio through `assets.livingvocabulary.com` with an edge
   cache hit on repeat requests.
 - [ ] The landing page exposes the same **LISTEN** / **STOP** interaction model
   as Shuffle.
@@ -143,12 +144,12 @@ Terraform root should manage:
 
 - A dedicated `cloudflare_r2_bucket` using Standard storage and the APAC
   location hint.
-- A `cloudflare_r2_custom_domain` for `<assets-hostname>`.
+- A `cloudflare_r2_custom_domain` for `assets.livingvocabulary.com`.
 - A disabled `cloudflare_r2_managed_domain`, ensuring that the `r2.dev`
   development endpoint is not an alternative public route.
 - A zone-level `cloudflare_ruleset` in the
   `http_request_cache_settings` phase, scoped to
-  `http.host eq "<assets-hostname>"`, which makes the audio cacheable and
+  `http.host eq "assets.livingvocabulary.com"`, which makes the audio cacheable and
   defines the edge TTL.
 - Outputs for the bucket name, S3 endpoint, and public audio base URL. Secrets
   must not be Terraform outputs.
@@ -225,7 +226,7 @@ path rather than an environment-specific full URL, for example:
 ```
 
 The frontend combines it with an `AUDIO_PUBLIC_BASE_URL` value. Production uses
-`https://<assets-hostname>`; local development can use the production assets
+`https://assets.livingvocabulary.com`; local development can use the production assets
 or another explicitly configured origin.
 
 An optional `audio_duration_ms` field may be useful for UI or analytics, but it
@@ -267,7 +268,7 @@ The PR 1 Terraform outputs configure the publisher's nonsensitive defaults:
 ```text
 R2_S3_ENDPOINT=https://<cloudflare-account-id>.r2.cloudflarestorage.com
 R2_BUCKET_NAME=phrasely-public-audio
-PUBLIC_AUDIO_BASE_URL="https://<assets-hostname>"
+PUBLIC_AUDIO_BASE_URL="https://assets.livingvocabulary.com"
 ```
 
 Create an R2 credential scoped to Object Read & Write on

@@ -8,11 +8,16 @@ Apply `private-networking` first, followed by `cloud-run-api`,
 `cloud-run-mcp`, and `cloud-run-frontend`. This root comes after all four because a serverless NEG
 requires its target Cloud Run service to exist.
 
-Cloudflare remains authoritative for public `<frontend-hostname>` DNS. The API
+Cloudflare remains authoritative for public frontend DNS. The frontend and MCP
+hostname lists define the Host headers routed to their respective serverless
+NEGs. The API
 record is written only to the private Cloud DNS zone created by
 `private-networking`. This root does not create public MCP DNS or a Cloudflare
-route. The separate Cloudflare root connects `<frontend-hostname>` and
-`<mcp-hostname>` through the tunnel. It never publishes the API hostname.
+route. The separate Cloudflare root connects those public hostnames through
+the tunnel. It never publishes the API hostname.
+
+The temporary dual-hostname configuration and its removal are documented in
+[`docs/domain-migration.md`](../../../../docs/domain-migration.md).
 
 ## HTTP frontend decision
 

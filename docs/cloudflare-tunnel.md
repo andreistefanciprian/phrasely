@@ -15,7 +15,8 @@ Scheduler runs Phrase Digest.
   MCP and OAuth traffic.
 - Advertise only the Cloud SQL private `/32` to WARP; do not route the whole
   application subnet or Private Service Access allocation.
-- Apply MCP DNS first and validate it before changing frontend DNS.
+- Keep public DNS, tunnel ingress, and internal load-balancer Host rules aligned
+  for every publicly routed hostname.
 
 ## Provisioning order
 
@@ -40,17 +41,16 @@ existing Cloudflare audio roots remain on local state until a later PR.
 6. Apply `google/cloudflared-connector`. Its ephemeral variable and
    `secret_data_wo` field keep the token out of plan and state.
 7. Confirm tunnel health before importing or changing production DNS.
-8. Configure `cloudflare/public-routing` with the tunnel ID, then import the
-   existing MCP, frontend, and WWW DNS records so Terraform updates rather than
-   duplicates them.
-9. Apply only the MCP DNS change, validate the entire MCP path, then apply the
-   frontend and WWW DNS changes plus the canonical-host redirect, and validate
-   the frontend path.
+8. Configure and apply public DNS only after the tunnel and origin path are
+   healthy.
+
+The temporary domain cutover procedure is maintained in
+[`domain-migration.md`](domain-migration.md).
 
 The Cloudflare API token needs account-level Cloudflare Tunnel Write or
 Cloudflare One Networks Write for the private route and Zero Trust Write for
 the WARP profile. Public routing additionally needs zone-level DNS Write and
-Dynamic URL Redirects Edit for the public application zone. The cache policy
+Dynamic URL Redirects Edit for both application zones. The cache policy
 remains owned by `cloudflare/r2-public-audio`; apply its reviewed plan to add
 the explicit MCP cache bypass without creating a second zone entry-point
 ruleset for the same phase.
@@ -61,8 +61,11 @@ the new route before applying:
 
 The WARP profile includes only the route exposed by the tunnel root's
 `cloud_sql_private_route` output, routed through the `phrasely-production`
-tunnel. Its local-domain fallback list is empty. Treat each Terraform plan as
-the approval boundary for changes to this account-wide profile.
+tunnel. The imported local-domain fallback singleton is authoritative in this
+root with an explicitly empty `domains` list. Each plan must expose any
+out-of-band fallback-domain drift; review an intentional fallback-domain change
+separately before applying this account-wide singleton. Treat each Terraform
+plan as the approval boundary for changes to this account-wide profile.
 
 ```sh
 make plan  TF_TARGET=cloudflare/tunnel
@@ -80,15 +83,6 @@ A 403 from `POST /accounts/<account-id>/teamnet/routes` means the token lacks
 named **Cloudflare One Connector: cloudflared Write** permission is not enough.
 Imports completed earlier in a failed apply remain in state, so discard that
 saved plan and create a fresh one after correcting the token.
-
-After routing and the connector are ready, import the existing DNS records into
-`cloudflare/public-routing`: `cloudflare_dns_record.mcp`,
-`cloudflare_dns_record.frontend`, and `cloudflare_dns_record.www`. Importing
-changes state only; it does not change DNS. Use a separately reviewed target
-plan for `cloudflare_dns_record.mcp`. After the MCP validation passes, use one
-target plan containing `cloudflare_dns_record.frontend`,
-`cloudflare_dns_record.www`, and `cloudflare_ruleset.www_redirect`. Run an
-untargeted public-routing plan at the end; it must show no additional changes.
 
 ## Connector token bootstrap
 
@@ -134,10 +128,10 @@ After DNS changes, public health checks must return 200 and a version header:
 
 ```sh
 curl --fail --show-error --silent --dump-header - \
-  --output /dev/null "https://<mcp-hostname>/health"
+  --output /dev/null "https://mcp.livingvocabulary.com/health"
 
 curl --fail --show-error --silent --dump-header - \
-  --output /dev/null "https://<frontend-hostname>/health"
+  --output /dev/null "https://livingvocabulary.com/health"
 ```
 
 Confirm `X-Phrasely-Version` matches the deployed MCP and frontend versions.
@@ -153,7 +147,7 @@ created.
 
 After an approved apply:
 
-1. Confirm the Phrasely tunnel is healthy and its private route matches the
+1. Confirm the internal `phrasely-production` tunnel is healthy and its private route matches the
    `cloud_sql_private_route` output from the tunnel root.
 2. Reconnect the Cloudflare One client and confirm the default profile uses
    WARP mode with one split-tunnel include: the database `/32`.
@@ -193,7 +187,7 @@ response and Cloudflare trace/logs to confirm the corresponding
 ## OAuth and MCP validation
 
 Use a fresh dynamic client, Authorization Code flow with S256 PKCE, and a test
-Phrasely account. Keep tokens in temporary shell variables or an API client;
+Living Vocabulary account. Keep tokens in temporary shell variables or an API client;
 do not write them to the repository or command history.
 
 Validate in this order:
@@ -205,7 +199,7 @@ Validate in this order:
 3. `POST /register` creates a public client without a client secret.
 4. Start `/authorize` with `response_type=code`, the registered redirect URI,
    a random state, and an S256 code challenge.
-5. Sign in through `<frontend-hostname>`, approve consent, and confirm the redirect
+5. Sign in through `livingvocabulary.com`, approve consent, and confirm the redirect
    returns the same state and a short-lived authorization code.
 6. `POST /token` with `grant_type=authorization_code`, `client_id`, code,
    redirect URI, and verifier returns access and refresh tokens.
@@ -231,7 +225,7 @@ runtime invoker grant or token audience is wrong.
 
 ## Frontend validation
 
-After moving `<frontend-hostname>`:
+After routing `livingvocabulary.com`:
 
 1. Load the public home page and `/health`.
 2. Request a magic link and sign in through the production hostname.
@@ -240,11 +234,11 @@ After moving `<frontend-hostname>`:
 5. Load `/shuffle`, request related phrases, and play phrase audio.
 6. Confirm internal load-balancer logs select `frontend-internal` for the
    public request and `api-internal` for frontend-to-API calls.
-7. Request `https://<www-hostname>/health?source=validation` and confirm a
+7. Request `https://www.livingvocabulary.com/health?source=validation` and confirm a
    `301` redirect to
-   `https://<frontend-hostname>/health?source=validation`.
+   `https://livingvocabulary.com/health?source=validation`.
 
-Frontend-to-API logs must show the same header separation as MCP: the Phrasely
+Frontend-to-API logs must show the same header separation as MCP: the Living Vocabulary
 JWT remains in `Authorization`, and the Google token is sent in
 `X-Serverless-Authorization`.
 

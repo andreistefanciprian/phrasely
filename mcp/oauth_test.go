@@ -58,7 +58,7 @@ func TestBearerToken(t *testing.T) {
 }
 
 func TestMCPCurrentProtocolDiscoveryListsTools(t *testing.T) {
-	server := httptest.NewServer(newMCPHandler(newAPIClient("http://unused"), "https://mcp.example.com/.well-known/oauth-protected-resource"))
+	server := httptest.NewServer(newMCPHandler(newAPIClient("http://unused"), "https://mcp.example.com/.well-known/oauth-protected-resource", "https://mcp.example.com"))
 	defer server.Close()
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1.0"}, nil)
@@ -74,6 +74,9 @@ func TestMCPCurrentProtocolDiscoveryListsTools(t *testing.T) {
 	}
 	if initializeResult.ProtocolVersion != "2026-07-28" {
 		t.Fatalf("negotiated protocol = %q, want 2026-07-28", initializeResult.ProtocolVersion)
+	}
+	if initializeResult.ServerInfo == nil || initializeResult.ServerInfo.Name != "vocabulary-buddy" {
+		t.Fatalf("server implementation = %#v, want vocabulary-buddy", initializeResult.ServerInfo)
 	}
 	if session.ID() != "" {
 		t.Fatalf("stateless connection returned unexpected session ID %q", session.ID())
