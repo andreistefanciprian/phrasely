@@ -44,6 +44,10 @@ tasks:
     desc: Build and run the one-shot landing-page audio publisher
     cmd: docker compose --env-file "${LANDING_AUDIO_ENV_FILE:-.env.landing-audio}" -f scripts/docker-compose.publish-landing-audio.yml run --build --rm publisher
 
+  build-plugin-submission:
+    desc: Validate and build the Vocabulary Buddy public-submission ZIP
+    cmd: sh scripts/build-plugin-submission.sh
+
   crap:
     desc: Report CRAP scores for all Go modules
     cmds:

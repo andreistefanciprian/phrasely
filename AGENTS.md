@@ -35,7 +35,7 @@ mcp/tools.go                            — MCP tool definitions (list_phrases, 
 mcp/ui.go                               — embedded MCP Apps resource registration + UI tool metadata
 mcp/ui/phrase-choices.html              — inline phrase-choice component; calls add_phrase through tools/call
 mcp/api.go                              — typed API client used by tools
-plugins/vocabulary-buddy/               — Vocabulary Buddy plugin manifest, vocabulary-companion skill, and branding
+plugins/vocabulary-buddy/               — canonical public Vocabulary Buddy package: plugin.json, mcp.json, skill, branding, and component README
 frontend/main.go                        — route registration, render helpers, security headers
 frontend/handlers.go                    — all page handlers + apiProxy
 frontend/templates/                     — html/template files (base.html, base-auth.html, navbar.html, ...)
@@ -91,10 +91,11 @@ Implementation agents update documentation directly affected by their work. Use 
 - **Naming boundary** — Living Vocabulary and Vocabulary Buddy are the public
   names. Existing `phrasely` Go modules, database/bucket names, Terraform
   provider-side resource names and IDs, response headers, JavaScript globals,
-  and app ID remain stable internal contracts. Terraform addresses may be
+  remain stable internal contracts. Terraform addresses may be
   renamed only with explicit `moved` blocks that preserve state and avoid
   resource replacement. Plugin, skill, and MCP Apps identifiers use
-  `vocabulary-buddy` because the integration has not yet been published.
+  `vocabulary-buddy`; the canonical package is prepared for public submission
+  but is not published until it passes portal review and is explicitly released.
 - **Frontend** (Go SSR, port 3000) — internal-only Cloud Run service exposed
   publicly through Cloudflare Tunnel and the regional internal load balancer;
   no nginx
@@ -259,6 +260,13 @@ MCP server is the public OAuth face; backend handles the real work over the priv
 ## Release process (release-please)
 
 release-please runs on every push to `main` and tracks `frontend/`, `backend/`, and `mcp/` as separate packages. It reads commit messages to determine the version bump and generate changelogs.
+
+The Vocabulary Buddy plugin is versioned separately in
+`plugins/vocabulary-buddy/plugin.json`; release-please does not bump it. Package
+metadata, skills, and assets require a full ZIP rebuilt with
+`task build-plugin-submission` and uploaded to the existing portal plugin for
+review and publication. Hosted MCP changes use the normal MCP deployment flow
+and then a portal rescan or the daily scan.
 
 - `fix:` → patch bump; `feat:` → minor bump; `feat!:` or `BREAKING CHANGE:` footer → major bump
 - **When the user asks to push or create a PR without naming a release type, choose the recommended patch, minor, or major classification and tell them which one you chose.** Do not ask them to repeat the choice. If they specify a type, use it.

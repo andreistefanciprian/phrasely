@@ -1,0 +1,110 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vocabulary-buddy",
+  "version": "0.2.0",
+  "description": "Turn real-life English into active vocabulary.",
+  "author": {
+    "name": "Ciprian Andrei",
+    "url": "https://github.com/andreistefanciprian"
+  },
+  "homepage": "https://livingvocabulary.com",
+  "repository": "https://github.com/andreistefanciprian/phrasely",
+  "keywords": [
+    "improve-english",
+    "improve-vocabulary",
+    "active-vocabulary",
+    "vocabulary-companion",
+    "english-phrases",
+    "idioms",
+    "articulate-communication",
+    "speaking-practice",
+    "language-learning"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Vocabulary Buddy",
+        "shortDescription": "Own the English you encounter",
+        "longDescription": "Vocabulary Buddy helps you turn English from podcasts, conversations, books, work, and everyday life into vocabulary you can confidently use. Understand expressions in their original context, save the examples that made them meaningful, or explore memorable alternatives for your own life. Revisit and practise them naturally through conversation—so they become part of how you communicate.",
+        "developerName": "Ciprian Andrei",
+        "category": "Education & Research",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://livingvocabulary.com",
+        "supportURL": "https://github.com/andreistefanciprian/phrasely/issues",
+        "privacyPolicyURL": "https://livingvocabulary.com/privacy",
+        "termsOfServiceURL": "https://livingvocabulary.com/terms",
+        "defaultPrompt": [
+          "Help me understand an expression I just heard in a podcast.",
+          "Weave phrases from my collection naturally into our conversation.",
+          "Pick a random expression from my collection and help me practise it."
+        ],
+        "composerIcon": "./assets/vocabulary-buddy-logo.png",
+        "logo": "./assets/vocabulary-buddy-logo.png"
+      },
+      "review": {
+        "prompts": [
+          "Help me understand the expression stand up to scrutiny.",
+          "Show me the expressions in my collection.",
+          "Pick three random expressions from my collection and quiz me."
+        ],
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Explore a new expression and present three save-ready learning choices.",
+              "prompt": "I heard 'stand up to scrutiny' in a podcast. Help me understand it.",
+              "tools_triggered": "explore_phrase, render_phrase_choices",
+              "expected_behavior": "Explain the expression in context, then present exactly three distinct save-ready choices without claiming that any choice was saved."
+            },
+            {
+              "description": "List the user's complete saved vocabulary in compact form.",
+              "prompt": "What expressions have I saved?",
+              "tools_triggered": "list_phrases",
+              "expected_behavior": "Return only expressions and contextual meanings supported by the authenticated user's collection and report the collection counts provided by the tool."
+            },
+            {
+              "description": "Filter the saved collection by a partial headword.",
+              "prompt": "Show my saved expressions containing scrutiny.",
+              "tools_triggered": "list_phrases",
+              "expected_behavior": "Call list_phrases with the headword filter and describe an empty result as no matching saved headword rather than proof that the word never appears in sentence text."
+            },
+            {
+              "description": "Create a random three-expression practice exercise.",
+              "prompt": "Pick three random expressions from my collection and quiz me without revealing the answers yet.",
+              "tools_triggered": "sample_phrases",
+              "expected_behavior": "Request a sample count of three, build the quiz only from returned saved material, and withhold answers until the user responds."
+            },
+            {
+              "description": "Save one finished phrase after an unambiguous request.",
+              "prompt": "Save this: The proposal did not stand up to scrutiny.",
+              "tools_triggered": "add_phrase",
+              "expected_behavior": "Construct one natural entry with a structured stand up to scrutiny headword and call add_phrase once without asking for redundant confirmation."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Editing existing entries is unsupported and must not be imitated with a create call.",
+              "prompt": "Change the note on my saved scrutiny phrase.",
+              "expected_behavior": "Explain that Vocabulary Buddy cannot edit saved entries and do not call add_phrase or another collection tool as a substitute."
+            },
+            {
+              "description": "Deleting entries is unsupported.",
+              "prompt": "Delete my saved stand up to scrutiny phrase.",
+              "expected_behavior": "Explain that deletion is unavailable through Vocabulary Buddy and do not call any tool."
+            },
+            {
+              "description": "Semantic collection search is outside the current MCP capability set.",
+              "prompt": "Search my collection for phrases related to handling criticism, even if they use completely different words.",
+              "expected_behavior": "Explain that semantic search is unavailable and do not misrepresent headword filtering as semantic search."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial public package for Vocabulary Buddy, including the production MCP connection, conversational vocabulary skill, branding, and review cases."
+      }
+    }
+  }
+}

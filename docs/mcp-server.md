@@ -1,5 +1,9 @@
 # MCP Server
 
+The public ChatGPT package that declares this server, its build command, and its
+separate package-release lifecycle are documented in
+[`plugins/vocabulary-buddy/README.md`](../plugins/vocabulary-buddy/README.md).
+
 Exposes `list_phrases`, `sample_phrases`, `explore_phrase`,
 `render_phrase_choices`, and `add_phrase` over MCP (Streamable HTTP), backed by
 the private `backend` API. The internal-only MCP Cloud Run service is published
