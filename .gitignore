@@ -10,6 +10,7 @@ backups/
 *.dump
 bin/
 target/
+dist/
 .claude/
 .debug/
 frontend_nginx/

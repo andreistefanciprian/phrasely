@@ -27,7 +27,12 @@ Run Job scheduled daily at 8:30 AM Adelaide time.
 
 ## ChatGPT Plugin Flow
 
-The Vocabulary Buddy plugin bundles a vocabulary-companion skill with the Vocabulary Buddy MCP app. The skill recognizes the user's intent and chooses the workflow; MCP tools provide authenticated access to the user's Living Vocabulary collection. Clients that support MCP Apps also receive an inline phrase-choice UI, while other clients keep the numbered conversational fallback.
+The Vocabulary Buddy public plugin package bundles a vocabulary-companion skill
+and declares the production Vocabulary Buddy MCP server directly. The skill
+recognizes the user's intent and chooses the workflow; MCP tools provide
+authenticated access to the user's Living Vocabulary collection. Clients that
+support MCP Apps also receive an inline phrase-choice UI, while other clients
+keep the numbered conversational fallback.
 
 ```mermaid
 flowchart TB
@@ -71,4 +76,6 @@ flowchart TB
 - [docs/frontend-architecture.md](docs/frontend-architecture.md) — frontend/API flow and cookie auth model
 - [docs/auth-magic-link.md](docs/auth-magic-link.md) — magic link authentication flow
 - [docs/mcp-server.md](docs/mcp-server.md) — MCP server architecture and OAuth 2.1 flow
+- [docs/plugin-publication.md](docs/plugin-publication.md) — Vocabulary Buddy public submission, review, publication, and upgrade runbook
 - [mcp/README.md](mcp/README.md) — running and testing the MCP server locally
+- [plugins/vocabulary-buddy/README.md](plugins/vocabulary-buddy/README.md) — public plugin package, validation, and release lifecycle
