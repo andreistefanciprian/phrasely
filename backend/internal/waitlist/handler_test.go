@@ -20,6 +20,10 @@ type mockStore struct {
 }
 
 func (m *mockStore) Close() {}
+
+func (m *mockStore) ReviewerAccountExists(context.Context, string) (bool, error) {
+	return false, nil
+}
 func (m *mockStore) AddWaitlistSignup(ctx context.Context, email, source string) error {
 	return m.addWaitlistSignup(ctx, email, source)
 }

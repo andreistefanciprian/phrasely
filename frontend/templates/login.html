@@ -113,6 +113,7 @@
       <button class="btn-primary w-full" type="submit">Send magic link</button>
     </form>
   {{end}}
+  {{if .ReviewerLoginURL}}<p><a href="{{.ReviewerLoginURL}}">Reviewer sign-in</a></p>{{end}}
 </div>
 
 <script>

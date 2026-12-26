@@ -81,6 +81,7 @@ func buildRouter(ctx context.Context, cfg config, store db.Store) http.Handler {
 		cfg.magicLinkTTL,
 		cfg.jwtTTL,
 	).RegisterRoutes(r)
+	auth.RegisterReviewerLogin(r, store, cfg.jwtSecret, cfg.reviewerUserID, cfg.reviewerPasswordHash)
 
 	// Internal OAuth 2.1 endpoints — only reachable by mcp and frontend over the
 	// private network. Not exposed to the internet.

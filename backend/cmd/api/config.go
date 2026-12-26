@@ -13,11 +13,13 @@ import (
 // config contains every environment-derived setting used by the API. Loading
 // these values once keeps application construction independent from os.Getenv.
 type config struct {
-	databaseURL string
-	port        string
-	baseURL     string
-	baseURLSet  bool
-	jwtSecret   string
+	databaseURL          string
+	port                 string
+	baseURL              string
+	baseURLSet           bool
+	jwtSecret            string
+	reviewerUserID       string
+	reviewerPasswordHash string
 
 	magicLinkTTL        time.Duration
 	jwtTTL              time.Duration
@@ -42,25 +44,27 @@ func loadConfig() (config, error) {
 	// lands on the frontend /auth-verify page, not the API's /auth/verify endpoint.
 	configuredBaseURL, baseURLSet := os.LookupEnv("BASE_URL")
 	cfg := config{
-		databaseURL:         os.Getenv("DATABASE_URL"),
-		port:                stringEnv("PORT", "8080"),
-		baseURL:             stringEnv("BASE_URL", "http://localhost:3000"),
-		baseURLSet:          baseURLSet && configuredBaseURL != "",
-		jwtSecret:           os.Getenv("JWT_SECRET"),
-		magicLinkTTL:        durationEnv("MAGIC_LINK_TTL", 15*time.Minute),
-		jwtTTL:              durationEnv("JWT_TTL", 30*24*time.Hour),
-		oauthAccessTokenTTL: durationEnv("OAUTH_ACCESS_TOKEN_TTL", time.Hour),
-		relatedMaxDistance:  floatEnv("RELATED_MAX_DISTANCE", 0.45),
-		resendAPIKey:        os.Getenv("RESEND_API_KEY"),
-		emailFrom:           os.Getenv("EMAIL_FROM"),
-		openAIAPIKey:        os.Getenv("OPENAI_API_KEY"),
-		elevenLabsAPIKey:    os.Getenv("ELEVENLABS_API_KEY"),
-		elevenLabsVoiceID:   os.Getenv("ELEVENLABS_VOICE_ID"),
-		elevenLabsModelID:   os.Getenv("ELEVENLABS_MODEL_ID"),
-		r2Endpoint:          os.Getenv("R2_ENDPOINT"),
-		r2Bucket:            os.Getenv("R2_BUCKET"),
-		r2AccessKeyID:       os.Getenv("R2_ACCESS_KEY_ID"),
-		r2SecretAccessKey:   os.Getenv("R2_SECRET_ACCESS_KEY"),
+		databaseURL:          os.Getenv("DATABASE_URL"),
+		port:                 stringEnv("PORT", "8080"),
+		baseURL:              stringEnv("BASE_URL", "http://localhost:3000"),
+		baseURLSet:           baseURLSet && configuredBaseURL != "",
+		jwtSecret:            os.Getenv("JWT_SECRET"),
+		reviewerUserID:       os.Getenv("REVIEWER_USER_ID"),
+		reviewerPasswordHash: os.Getenv("REVIEWER_PASSWORD_HASH"),
+		magicLinkTTL:         durationEnv("MAGIC_LINK_TTL", 15*time.Minute),
+		jwtTTL:               durationEnv("JWT_TTL", 30*24*time.Hour),
+		oauthAccessTokenTTL:  durationEnv("OAUTH_ACCESS_TOKEN_TTL", time.Hour),
+		relatedMaxDistance:   floatEnv("RELATED_MAX_DISTANCE", 0.45),
+		resendAPIKey:         os.Getenv("RESEND_API_KEY"),
+		emailFrom:            os.Getenv("EMAIL_FROM"),
+		openAIAPIKey:         os.Getenv("OPENAI_API_KEY"),
+		elevenLabsAPIKey:     os.Getenv("ELEVENLABS_API_KEY"),
+		elevenLabsVoiceID:    os.Getenv("ELEVENLABS_VOICE_ID"),
+		elevenLabsModelID:    os.Getenv("ELEVENLABS_MODEL_ID"),
+		r2Endpoint:           os.Getenv("R2_ENDPOINT"),
+		r2Bucket:             os.Getenv("R2_BUCKET"),
+		r2AccessKeyID:        os.Getenv("R2_ACCESS_KEY_ID"),
+		r2SecretAccessKey:    os.Getenv("R2_SECRET_ACCESS_KEY"),
 	}
 
 	if cfg.databaseURL == "" {

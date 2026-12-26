@@ -64,10 +64,12 @@ PKCE is mandatory). Redirect URIs are pinned at registration and validated on ev
 
 ### `/authorize` (frontend, public)
 
-If the request has a valid `auth_token` cookie (existing magic-link session), shows a
+If the request has a valid `auth_token` cookie, shows a
 consent screen ("ChatGPT wants access to your Living Vocabulary collection") and issues an authorization
-code via an internal call to `backend`. If not logged in, redirects into the magic-link
-flow, then bounces back to `/authorize` to complete.
+code via an internal call to `backend`. If the user is signed out, the frontend
+redirects to `/login`. The enabled reviewer sign-in link on that page preserves
+the pending OAuth request, so both web sign-in paths return to the same consent
+screen. See [reviewer provisioning](plugin-publication.md#provision-and-verify-reviewer-access).
 
 ### `/token` (proxied to `backend`)
 
@@ -114,7 +116,7 @@ sequenceDiagram
     U->>FE: GET /authorize (Cookie: auth_token=JWT)
     alt no valid session
         FE->>U: redirect to /login
-        U->>FE: click magic link from email
+        U->>FE: complete web sign-in (magic link or reviewer credentials)
         FE->>U: set auth_token cookie, redirect back to /authorize
     end
     FE->>U: consent screen - ChatGPT wants access to Vocabulary Buddy phrases

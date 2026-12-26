@@ -12,9 +12,11 @@ locals {
     DATABASE_URL = var.database_url_secret_id
     JWT_SECRET   = var.jwt_secret_id
   }
-  all_secrets = merge(local.required_secrets, var.secret_environment_variables)
+  all_secrets = merge(local.required_secrets, var.secret_environment_variables, var.reviewer_login == null ? {} : {
+    REVIEWER_PASSWORD_HASH = "api-reviewer-password-hash"
+  })
 
-  plain_environment_variables = {
+  plain_environment_variables = merge({
     BASE_URL            = var.base_url
     EMAIL_FROM          = var.email_from
     ELEVENLABS_MODEL_ID = var.elevenlabs_model_id
@@ -22,7 +24,15 @@ locals {
     LOG_LEVEL           = var.log_level
     R2_BUCKET           = var.r2_bucket
     R2_ENDPOINT         = var.r2_endpoint
-  }
+    }, var.reviewer_login == null ? {} : {
+    REVIEWER_USER_ID = var.reviewer_login.user_id
+  })
+
+  secret_versions = merge({
+    DATABASE_URL = var.database_url_secret_version
+    }, var.reviewer_login == null ? {} : {
+    REVIEWER_PASSWORD_HASH = var.reviewer_login.password_hash_secret_version
+  })
 }
 
 resource "google_service_account" "api_runtime" {
@@ -108,7 +118,7 @@ resource "google_cloud_run_v2_service" "api" {
           value_source {
             secret_key_ref {
               secret  = env.value
-              version = env.key == "DATABASE_URL" ? var.database_url_secret_version : "latest"
+              version = lookup(local.secret_versions, env.key, "latest")
             }
           }
         }

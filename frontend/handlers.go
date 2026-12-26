@@ -180,7 +180,11 @@ func (app *application) loginPage(w http.ResponseWriter, r *http.Request) {
 				Expires:  time.Unix(0, 0),
 			})
 		}
-		app.render(w, "login.html", map[string]any{"Sent": false})
+		data := map[string]any{"Sent": false}
+		if reviewerNext := reviewerOAuthNext(next); app.reviewerLoginEnabled && reviewerNext != "" {
+			data["ReviewerLoginURL"] = "/reviewer-login?next=" + url.QueryEscape(reviewerNext)
+		}
+		app.render(w, "login.html", data)
 
 	case http.MethodPost:
 		// Tighten the global limit: login only needs an email address
