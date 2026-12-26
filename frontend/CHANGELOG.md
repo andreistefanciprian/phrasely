@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.21.1...frontend-v0.22.0) (2026-12-26)
+
+
+### Features
+
+* **auth:** add dedicated plugin reviewer sign-in ([#366](https://github.com/andreistefanciprian/phrasely/issues/366)) ([09a6d63](https://github.com/andreistefanciprian/phrasely/commit/09a6d63692e14230cfd8a29074b53e1ebcf390ab))
+
 ## [0.21.1](https://github.com/andreistefanciprian/phrasely/compare/frontend-v0.21.0...frontend-v0.21.1) (2026-12-20)
 
 
