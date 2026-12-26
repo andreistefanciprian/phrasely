@@ -32,10 +32,9 @@ control the directory listing, skill, branding, and review metadata.
 - [ ] **Demo recording:** Record the submitted version exercising its main
   workflows and provide a reviewer-accessible HTTPS playback URL in the review
   metadata.
-- [ ] **Reviewer access:** Implement and verify a narrowly scoped reviewer
-  sign-in path that works without magic links, email or SMS codes, MFA approval,
-  or private-network access. Enter its credentials only in the portal's secure
-  reviewer fields.
+- [ ] **Reviewer access:** Provision the dedicated demo account and verify the
+  public [reviewer sign-in flow](#provision-and-verify-reviewer-access) from
+  the connected draft. Enter credentials only in the portal's secure reviewer fields.
 - [ ] **Country availability:** Confirm whether Vocabulary Buddy supports all
   available countries or an explicit subset, then record and verify that
   targeting in the package or portal.
@@ -87,10 +86,7 @@ credentials, access tokens, reviewer passwords, or unrelated repository files.
 Before opening the submission portal:
 
 - [ ] Decide country availability and the commerce declaration.
-- [ ] Implement a reviewer authentication path that does not require access to an
-   email inbox, phone, social identity, MFA prompt, or private network.
-- [ ] Create a dedicated reviewer account populated only with representative
-   sample phrases. Verify every collection-backed tool with this account.
+- [ ] Provision and verify the dedicated reviewer account below.
 - [ ] Run all five positive and three negative cases from `plugin.json` against
    the exact package and production MCP version intended for submission. Confirm
    the actual tools, arguments, results, refusals, and error handling match each
@@ -106,6 +102,60 @@ Before opening the submission portal:
 
 Reviewer credentials belong only in the portal's secure review fields. Never
 commit them or include them in the ZIP.
+
+### Provision and verify reviewer access
+
+1. Create a new demo-only user in production through the
+   [operator database access procedure](cloudflare-tunnel.md#private-database-access-through-warp).
+   Use a disposable `postgres:18` container, assign a unique address under
+   `.invalid`, and record the UUID returned from inserting the `users` row.
+   Set that user's `digest_preferences.frequency` to `disabled`.
+   The database connection is for provisioning by the operator.
+
+   ```sql
+   WITH demo AS (
+       INSERT INTO users (email)
+       VALUES ('vocabulary-buddy-review-demo@example.invalid')
+       RETURNING id
+   )
+   INSERT INTO digest_preferences (user_id, frequency)
+   SELECT id, 'disabled' FROM demo
+   RETURNING user_id;
+   ```
+
+   Use a fresh unique address when provisioning a new account. The insert
+   fails if that address already exists.
+2. Generate a strong, random reviewer password of at most 72 bytes. Follow the
+   [Cloud Run runbook](cloud-run.md#configure-reviewer-sign-in) to release the
+   API and frontend, upload the bcrypt verifier interactively, then enable
+   reviewer sign-in in the API and frontend Terraform roots in that order.
+   Keep plaintext out of shell arguments, history, logs, and deployment files.
+3. Sign in as the reviewer over public HTTPS. Populate the account through
+   the web app with representative synthetic phrases and contextual headwords,
+   including enough examples to test sampling and listing. Confirm the account
+   can save phrases and has access only to its own collection.
+4. From a clean browser session on a public connection, connect the draft in
+   ChatGPT, choose reviewer sign-in, enter the credentials, and continue
+   through the OAuth consent screen. Verify all review cases with the submitted
+   package and the intended live MCP version. The reviewer needs no inbox,
+   phone, MFA approval, or private-network access.
+5. In the portal's secure review fields, provide the public login URL
+   (`https://livingvocabulary.com/reviewer-login`) and credentials (username
+   `reviewer`). In the instructions, tell reviewers to start by connecting
+   the plugin in ChatGPT. On the Living Vocabulary sign-in screen, choose
+   **Reviewer sign-in**, enter the credentials, and approve access on the
+   consent screen to return to ChatGPT. The direct login URL opens
+   `/bubble` after sign-in. Starting in ChatGPT attaches the OAuth request.
+   Keep the account and sample data usable for subsequent reviews. Update the
+   portal draft if credentials or navigation steps change.
+
+To retire access when the account is no longer needed, disable reviewer
+sign-in. If retaining the account, let existing reviewer browser sessions and
+pending OAuth authorization codes expire, then revoke the dedicated user's
+active rows in `oauth_refresh_tokens` through the same operator database connection.
+Already-issued OAuth access tokens expire on their own schedule. If removing
+the account, verify its UUID and demo-only ownership first. Deleting the user
+also deletes its phrases, authorization codes, and refresh tokens.
 
 ## Upload, connect, review, and publish
 

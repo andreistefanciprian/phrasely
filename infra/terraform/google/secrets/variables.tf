@@ -26,6 +26,7 @@ variable "api_secret_ids" {
     "api-r2-access-key-id",
     "api-r2-secret-access-key",
     "api-resend-api-key",
+    "api-reviewer-password-hash",
   ]
 
   validation {

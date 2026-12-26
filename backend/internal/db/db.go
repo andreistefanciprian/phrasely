@@ -166,6 +166,7 @@ type Store interface {
 	CreateMagicLinkToken(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*MagicLinkToken, error)
 	GetMagicLinkToken(ctx context.Context, tokenDigest []byte) (*MagicLinkToken, error)
 	ConsumeMagicLinkToken(ctx context.Context, tokenID string) (*User, error)
+	ReviewerAccountExists(ctx context.Context, userID string) (bool, error)
 
 	// OAuth 2.1 methods
 	//
@@ -488,6 +489,16 @@ func (s *PostgresStore) ConsumeAuthorizationCode(ctx context.Context, code, clie
 		return nil, fmt.Errorf("consume authorization code: %w", err)
 	}
 	return &a, nil
+}
+
+// ReviewerAccountExists limits credential sign-in to accounts with a reserved,
+// non-deliverable email domain.
+func (s *PostgresStore) ReviewerAccountExists(ctx context.Context, userID string) (bool, error) {
+	var exists bool
+	err := s.Pool.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM users WHERE id = $1 AND lower(email) LIKE '%@%.invalid'
+	)`, userID).Scan(&exists)
+	return exists, err
 }
 
 // CreateRefreshToken inserts a new active refresh token for the given client + user.

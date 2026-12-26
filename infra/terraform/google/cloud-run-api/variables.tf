@@ -74,6 +74,23 @@ variable "database_url_secret_version" {
   }
 }
 
+variable "reviewer_login" {
+  description = "Dedicated reviewer account UUID and pinned password-hash secret version. Null disables reviewer sign-in."
+  type = object({
+    user_id                      = string
+    password_hash_secret_version = string
+  })
+  default = null
+
+  validation {
+    condition = var.reviewer_login == null ? true : (
+      can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.reviewer_login.user_id)) &&
+      can(regex("^[1-9][0-9]*$", var.reviewer_login.password_hash_secret_version))
+    )
+    error_message = "reviewer_login requires a lowercase account UUID and a positive numeric secret version."
+  }
+}
+
 variable "jwt_secret_id" {
   description = "Existing Secret Manager secret ID containing JWT_SECRET."
   type        = string

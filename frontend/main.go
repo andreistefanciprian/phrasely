@@ -17,9 +17,10 @@ import (
 var files embed.FS
 
 type application struct {
-	api                *apiClient
-	homeShuffleSamples []homeShufflePhrase
-	audioPublicBaseURL string
+	api                  *apiClient
+	homeShuffleSamples   []homeShufflePhrase
+	audioPublicBaseURL   string
+	reviewerLoginEnabled bool
 }
 
 const defaultAudioPublicBaseURL = "https://assets.livingvocabulary.com"
@@ -52,9 +53,10 @@ func main() {
 	}
 
 	app := &application{
-		api:                newAuthenticatedAPIClient(apiURL, apiIdentityAudience),
-		homeShuffleSamples: homeShuffleSamples,
-		audioPublicBaseURL: audioPublicBaseURL,
+		api:                  newAuthenticatedAPIClient(apiURL, apiIdentityAudience),
+		homeShuffleSamples:   homeShuffleSamples,
+		audioPublicBaseURL:   audioPublicBaseURL,
+		reviewerLoginEnabled: os.Getenv("REVIEWER_LOGIN_ENABLED") == "true",
 	}
 
 	mux := http.NewServeMux()
@@ -90,6 +92,9 @@ func main() {
 	// Public routes
 	mux.HandleFunc("/", app.homePage)
 	mux.HandleFunc("/login", app.loginPage)
+	if app.reviewerLoginEnabled {
+		mux.Handle("/reviewer-login", http.NewCrossOriginProtection().Handler(http.HandlerFunc(app.reviewerLogin)))
+	}
 	mux.HandleFunc("/story", app.storyPage)
 	mux.HandleFunc("/guide", app.guidePage)
 	mux.HandleFunc("/privacy", app.privacyPage)

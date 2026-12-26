@@ -31,6 +31,10 @@ type mockStore struct {
 }
 
 func (m *mockStore) Close() {}
+
+func (m *mockStore) ReviewerAccountExists(context.Context, string) (bool, error) {
+	return false, nil
+}
 func (m *mockStore) CreateOAuthClient(ctx context.Context, redirectURIs []string) (*db.OAuthClient, error) {
 	return m.createOAuthClient(ctx, redirectURIs)
 }

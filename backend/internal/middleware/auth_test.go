@@ -40,7 +40,7 @@ func validJWT(t *testing.T) string {
 }
 
 func TestAuthenticate_UnprotectedRoutes(t *testing.T) {
-	paths := []string{"/health", "/auth/request", "/auth/verify"}
+	paths := []string{"/health", "/auth/request", "/auth/verify", "/internal/auth/reviewer"}
 	mw := Authenticate(testSecret)
 
 	for _, path := range paths {

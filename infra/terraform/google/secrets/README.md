@@ -56,5 +56,9 @@ rotation is intentionally not documented as a manual procedure: the API pins a
 numeric version while Phrase Digest resolves `latest`, so rotation must use a
 separately reviewed automated cutover.
 
+`api-reviewer-password-hash` holds an operator-provisioned bcrypt hash for the
+optional reviewer login. The API root pins its numeric version. See the
+[Cloud Run reviewer runbook](../../../../docs/cloud-run.md#configure-reviewer-sign-in).
+
 Avoid passing values directly on the command line because they can be retained
 in shell history. Terraform intentionally manages only the containers.

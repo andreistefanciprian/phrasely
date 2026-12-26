@@ -1,0 +1,23 @@
+{{define "title"}}Reviewer sign-in — Living Vocabulary{{end}}
+{{define "head"}}
+<style>
+  body { display: grid; place-items: center; padding: 1.5rem; }
+  main { width: 100%; max-width: 360px; }
+  h1, label { display: block; margin-bottom: 0.65rem; }
+  [role="alert"] { margin: 0.75rem 0; color: var(--danger-strong); }
+</style>
+{{end}}
+{{define "content"}}
+<main>
+  <h1>Reviewer sign-in</h1>
+  {{if .Error}}<p role="alert">{{.Error}}</p>{{end}}
+  <form method="post" action="/reviewer-login">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label for="reviewer-username">Username</label>
+    <input class="input" id="reviewer-username" name="username" autocomplete="username" required autofocus>
+    <label for="reviewer-password">Password</label>
+    <input class="input" id="reviewer-password" type="password" name="password" autocomplete="current-password" required>
+    <button class="btn-primary w-full" type="submit">Sign in</button>
+  </form>
+</main>
+{{end}}

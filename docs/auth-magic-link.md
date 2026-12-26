@@ -1,4 +1,4 @@
-# Magic Link Auth Flow
+# Web sign-in
 
 ## How it works
 
@@ -79,6 +79,23 @@ The main capability we gave up is immediate server-side revocation. With a sessi
 
 At the current scale (personal app, around 50 users), we are prioritizing a smoother UX that avoids forced re-logins on frontend restarts/redeploys.
 As usage grows or revocation requirements become stricter, we should revisit the session-ID model (or an equivalent revocation-capable design).
+
+## Reviewer sign-in
+
+When enabled, `/reviewer-login` signs the fixed username `reviewer` into one
+pre-provisioned demo account with a reserved `.invalid` email address. The
+frontend submits the credentials to `POST /internal/auth/reviewer` over its
+private, IAM-protected API connection in production. The API verifies the
+password against the configured bcrypt hash and checks the account.
+Successful sign-in sets the existing `auth_token` cookie with a 30-minute
+browser session. If sign-in began with an OAuth request, it resumes at
+`/authorize` for normal consent and token issuance. Direct sign-in opens
+`/bubble`. The frontend checks the request origin. Each API instance allows
+up to two concurrent bcrypt verifications and returns HTTP 429 while both
+slots are in use.
+
+See the [publication runbook](plugin-publication.md#provision-and-verify-reviewer-access)
+for account provisioning, end-to-end verification, and retirement.
 
 ## Email delivery configuration
 

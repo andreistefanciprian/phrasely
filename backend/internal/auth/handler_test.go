@@ -34,6 +34,10 @@ type mockStore struct {
 }
 
 func (m *mockStore) Close() {}
+
+func (m *mockStore) ReviewerAccountExists(context.Context, string) (bool, error) {
+	return false, nil
+}
 func (m *mockStore) CreateMagicLinkToken(ctx context.Context, email string, tokenDigest []byte, expiresAt time.Time) (*db.MagicLinkToken, error) {
 	if m.createMagicLinkToken != nil {
 		return m.createMagicLinkToken(ctx, email, tokenDigest, expiresAt)

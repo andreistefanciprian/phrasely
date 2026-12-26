@@ -34,6 +34,10 @@ type mockStore struct {
 }
 
 func (m *mockStore) Close() {}
+
+func (m *mockStore) ReviewerAccountExists(context.Context, string) (bool, error) {
+	return false, nil
+}
 func (m *mockStore) CreatePhrase(ctx context.Context, userID string, req db.CreatePhraseRequest) (*db.Phrase, error) {
 	return m.createPhrase(ctx, userID, req)
 }

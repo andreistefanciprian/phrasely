@@ -17,3 +17,8 @@ output "runtime_service_account" {
   description = "Identity used by running API instances."
   value       = google_service_account.api_runtime.email
 }
+
+output "reviewer_login_enabled" {
+  description = "Whether the API is configured for dedicated reviewer sign-in."
+  value       = var.reviewer_login != null
+}

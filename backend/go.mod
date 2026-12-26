@@ -17,6 +17,7 @@ require (
 	github.com/pressly/goose/v3 v3.27.1
 	github.com/resend/resend-go/v2 v2.28.0
 	github.com/sashabaranov/go-openai v1.41.2
+	golang.org/x/crypto v0.50.0
 	golang.org/x/sync v0.20.0
 )
 

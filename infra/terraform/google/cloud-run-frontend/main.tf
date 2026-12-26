@@ -95,6 +95,14 @@ resource "google_cloud_run_v2_service" "frontend" {
         value = "DEBUG"
       }
 
+      dynamic "env" {
+        for_each = try(data.terraform_remote_state.api.outputs.reviewer_login_enabled, false) ? [true] : []
+        content {
+          name  = "REVIEWER_LOGIN_ENABLED"
+          value = "true"
+        }
+      }
+
       startup_probe {
         initial_delay_seconds = 0
         timeout_seconds       = 2

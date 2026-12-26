@@ -30,6 +30,11 @@ server, caches them until shortly before expiry, and sends them in
 `X-Serverless-Authorization`. Local development does not set
 `API_IDENTITY_AUDIENCE` and does not require Google credentials.
 
+The frontend sets `REVIEWER_LOGIN_ENABLED=true` when the API root's
+`reviewer_login_enabled` output is true. Apply the API root first when
+enabling or removing reviewer access. See the
+[Cloud Run reviewer runbook](../../../../docs/cloud-run.md#configure-reviewer-sign-in).
+
 ## Required image gate
 
 Do not apply this root until a frontend image containing workload-token

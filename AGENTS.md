@@ -182,6 +182,9 @@ Add `backend/migrations/000NN_description.sql` — goose runs automatically on s
 | `LOG_LEVEL` | all | `INFO` | Application default is `INFO`; Cloud Run Terraform sets `DEBUG`. Valid values: `DEBUG`, `INFO`, `WARN`, `ERROR` |
 | `MAGIC_LINK_TTL` | backend | `15m` | Go duration format |
 | `JWT_TTL` | backend | `720h` | Go duration format (magic-link sessions) |
+| `REVIEWER_LOGIN_ENABLED` | frontend | disabled | `true` enables the dedicated reviewer form |
+| `REVIEWER_USER_ID` | backend | — | Existing dedicated demo user UUID |
+| `REVIEWER_PASSWORD_HASH` | backend | — | bcrypt password verifier held in Secret Manager in production |
 | `OAUTH_ACCESS_TOKEN_TTL` | backend | `1h` | Go duration format (OAuth Bearer tokens) |
 | `RELATED_MAX_DISTANCE` | backend | `0.45` | Maximum cosine distance returned by related-phrase lookup |
 
@@ -236,6 +239,7 @@ MCP server is the public OAuth face; backend handles the real work over the priv
 - JWT expiry: 30 days (configurable via `JWT_TTL`); token expiry: 15 min (configurable via `MAGIC_LINK_TTL`); tokens are single-use
 - With an explicitly configured loopback `BASE_URL`: magic links are logged to stdout when Resend is not configured. If `BASE_URL` is omitted or non-loopback, missing Resend configuration disables delivery without logging the link. In production, configure Resend.
 - `user_id` extracted from JWT by middleware and injected into request context; all phrase endpoints scope queries to it
+- The optional reviewer form at `/reviewer-login` signs in one demo user with a 30-minute browser session and resumes the same OAuth consent flow. See [reviewer provisioning and verification](docs/plugin-publication.md#provision-and-verify-reviewer-access).
 
 ## Data model
 

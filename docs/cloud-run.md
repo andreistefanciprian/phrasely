@@ -329,6 +329,57 @@ planning it. Follow the tunnel runbook for singleton-profile state transfer,
 connector-token bootstrap, private database validation, and production routing
 operations.
 
+## Configure reviewer sign-in
+
+Reviewer sign-in is disabled by default. Enable it only for a dedicated account
+with sample data, following the [plugin publication runbook](plugin-publication.md).
+
+1. Release and verify the API and frontend images that support reviewer sign-in.
+2. Apply `google/secrets` to create `api-reviewer-password-hash`. If the
+   environment overrides `api_secret_ids`, include that container in the set.
+   Generate a strong random password and enter it at the interactive prompt
+   below with shell tracing disabled. Record the enabled numeric version
+   returned by Secret Manager.
+
+   ```sh
+   (
+     set -o pipefail
+     reviewer_hash=$(htpasswd -nBC 12 reviewer | cut -d: -f2-) &&
+       test -n "$reviewer_hash" &&
+       printf '%s' "$reviewer_hash" |
+       gcloud secrets versions add api-reviewer-password-hash --data-file=-
+   )
+   ```
+
+3. In the ignored API tfvars, set `reviewer_login` with the dedicated account's
+   `user_id` and the numeric `password_hash_secret_version` as strings. Check,
+   plan, and apply `google/cloud-run-api`. Verify the resulting revision is ready
+   and the plan grants secret access only to the API runtime identity.
+4. Check, plan, and apply `google/cloud-run-frontend`. The frontend reads the
+   API root's `reviewer_login_enabled` output and sets
+   `REVIEWER_LOGIN_ENABLED=true` when enabled. Verify the public HTTPS
+   reviewer sign-in and complete the OAuth and MCP tests in the publication
+   runbook from outside the private network.
+
+If the **Reviewer sign-in** link is missing during a ChatGPT connection, check
+that the API root outputs `reviewer_login_enabled = true`, then confirm the
+frontend root was applied afterward and the live frontend revision has
+`REVIEWER_LOGIN_ENABLED=true`. Frontend Terraform treats older API state that
+lacks the output as disabled. Remote state read errors still surface.
+
+If the API logs `reviewer sign-in disabled` with reason
+`invalid configuration`, check that the configured UUID is valid and nonzero.
+Check that the pinned secret version is enabled and contains a bcrypt verifier
+with cost 10–14. The command above uses cost 12.
+
+For credential rotation, upload the replacement hash, update the API pin, and
+apply the API root. Verify the replacement with a fresh browser session and
+update the portal's private reviewer fields. To disable new reviewer sign-ins,
+remove `reviewer_login` from the API tfvars, apply the API root, then apply the
+frontend root to remove its flag. Disabling the entry point is separate from
+revoking existing authorizations. Follow the publication runbook for account
+retirement and keep the test account available for subsequent reviews.
+
 ## Temporary domain migration runbook
 
 The one-time domain cutover procedure is maintained separately in

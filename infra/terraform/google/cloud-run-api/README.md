@@ -52,6 +52,13 @@ map. Keep values out of tfvars and add or rotate their versions through stdin.
 
 ## Configure and apply
 
+The optional `reviewer_login` object takes the dedicated account's `user_id`
+and `password_hash_secret_version`, both strings. The latter pins an enabled
+numeric version of `api-reviewer-password-hash`. A null value omits the
+reviewer settings and the associated secret grant. See the
+[Cloud Run reviewer runbook](../../../../docs/cloud-run.md#configure-reviewer-sign-in)
+for provisioning and rollback order.
+
 From `infra/terraform/google`:
 
 ```sh

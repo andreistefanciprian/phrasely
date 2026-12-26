@@ -63,6 +63,7 @@ func UserIDFromContext(ctx context.Context) string {
 func isUnprotected(path string) bool {
 	return path == "/health" ||
 		strings.HasPrefix(path, "/auth/") ||
+		path == auth.ReviewerLoginPath ||
 		// /waitlist — called from the public landing page before the visitor
 		// has an account, same as /auth/request.
 		path == "/waitlist" ||
